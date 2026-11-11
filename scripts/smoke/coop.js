@@ -1,5 +1,6 @@
 // Smoke scenarios: coop. Each export is { name, run(game, assert, env) }; registered in scripts/smoke/index.js.
 
+import { baseKey } from './frames.js';
 const memoryStorage = () => {
   const m = new Map();
   return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
@@ -77,7 +78,7 @@ export const coopMenu = {
     // ---- two different kids: per-player start vehicles (Jannik on his skateboard, Frieda on her bike)
     const { gs, ui, ctx } = menuStart(game, env, { coop: true, characters: ['jannik', 'frieda'], slot: 1 });
     const [p1, p2] = ctx.players;
-    assert('P1 Jannik starts on his skateboard, P2 Frieda on her bike', p1.character.id === 'jannik' && p2.character.id === 'frieda' && p1.vehicle === 'skateboard' && gs.skateboards.isMounted(0) && !gs.bikes.isMounted(0) && gs.bikes.isMounted(1) && p1.sprite.texture.key === 'player-jannik-skate' && p2.sprite.texture.key === 'player-frieda-bike', `${p1.sprite.texture.key} ${p2.sprite.texture.key}`);
+    assert('P1 Jannik starts on his skateboard, P2 Frieda on her bike', p1.character.id === 'jannik' && p2.character.id === 'frieda' && p1.vehicle === 'skateboard' && gs.skateboards.isMounted(0) && !gs.bikes.isMounted(0) && gs.bikes.isMounted(1) && baseKey(p1.sprite) === 'player-jannik-skate' && baseKey(p2.sprite) === 'player-frieda-bike', `${p1.sprite.texture.key} ${p2.sprite.texture.key}`);
     assert('the HUD shows one slice per player', ui.hud.has('status.1') && !ui.hud.has('status'));
 
     // ---- the pause menu shows the mode
