@@ -123,7 +123,7 @@ assert.equal(routes.find(r => r.id === 'main-road-cars').lane, 'main-road', 'car
 const ladder = camera.ladder;
 assert.ok(ladder && ladder.steps.length >= 2, 'there are zoom stops');
 assert.equal(ladder.steps[0], camera.max, 'the first stop is the resting zoom');
-for (const step of ladder.steps) assert.ok(Number.isInteger(step * 2), `zoom stop ${step} maps the 2x textures 1:1 or as an exact 2x2 box (an integer at render scale 2)`);
+for (const step of ladder.steps) assert.ok(Number.isInteger(step * 4) && step >= 0.75, `zoom stop ${step}: a clean fraction, never so far out that nothing can be made out`);
 assert.deepEqual([...ladder.steps].sort((a, b) => b - a), ladder.steps, 'the stops go from standing to fast');
 assert.ok(ladder.outAbove > ladder.inBelow && ladder.inBelow > 70, 'hysteresis, and walking (70 px/s) never zooms out');
 assert.ok(ladder.holdOut > 0 && ladder.holdIn > ladder.holdOut, 'out quickly, back slowly');

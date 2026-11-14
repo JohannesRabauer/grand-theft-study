@@ -1,3 +1,4 @@
+import { HitTargets } from '../tools/HitTargets.js';
 import { WorldText } from '../render/WorldText.js';
 import { Pools } from '../entities/pools.js';
 import { Surfaces } from '../physics/surfaces.js';
@@ -162,6 +163,7 @@ export class GameScene extends Phaser.Scene {
     this.parking = new Parking(this, ctx, cache.get('theft'), this.mountables); // story 5.5: racks, locks, padlocks
     this.grabs = new GrabTargets(this, ctx, cache.get('routes'), cache.get('grab')); // AD-23: before the first mount, Skates asks it
     this.traffic = new Traffic(this, ctx, cache.get('traffic'), [this.grabs], this.mountables, this.parking); // story 5.6: moving buses hit players
+    this.hits = new HitTargets(ctx, cache.get('tool').hits, cache.get('karate').stumble); // story 17.x: what pebbles and sticks can bump
     this.tricks = new TrickSystem(this, ctx, cache.get('tricks'), this.rollers); // AD-23
     for (const p of ctx.players) {
       if (startMap === 'home') p.deferredStartVehicle = true;

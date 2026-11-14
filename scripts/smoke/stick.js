@@ -202,7 +202,7 @@ export const stick = {
     swing(pin.x, pin.y);
     assert('a burst pinata is not hit again', of('pinata:burst').length === 1 && of('pinata:hit').length === hp);
 
-    // ---- people and animals are never touched by a swing
+    // ---- people, bullies and vehicles are bumped by a swing, comically (story 17.x); a calm dog is left alone
     standAt(T(3), T(55));
     const ex = player.x + 10;
     const placeAt = (b, dy) => { gs.matter.body.setPosition(b, { x: ex, y: player.y + dy }); gs.matter.body.setVelocity(b, { x: 0, y: 0 }); };
@@ -216,11 +216,15 @@ export const stick = {
     const swings = of('tool:swing').length;
     const hits0 = of('stick:hit').length;
     const propHits = of('prop:hit').length;
+    const bumped = [];
+    const onBump = e => bumped.push(e.kind);
+    ctx.events.on('tool:hit', onBump);
     intent.aim = { x: ex + 20, y: player.y };
     for (let i = 0; i < Math.ceil(cfg.cooldown * 60) + 2; i++) { keep(); intent.toolUse = i === 0; step(1); }
     intent.toolUse = false;
-    assert('the swing happened but its query returned no target at all', of('tool:swing').length === swings + 1 && of('tool:swing').at(-1).hits === 0 && of('stick:hit').length === hits0 && of('prop:hit').length === propHits, JSON.stringify(of('tool:swing').at(-1)));
-    assert('pedestrian, bully and dog are unchanged: no state change, no push', !!npc && !!bully && npc.state === npcState && dog.state === 'CALM' && dog.active && Math.hypot(dog.x - dogBefore.x, dog.y - dogBefore.y) < 1.5, `${npc?.state} ${dog.state}`);
+    ctx.events.off('tool:hit', onBump);
+    assert('the swing happened and bumped the pedestrian and the bully, but no prop or object', of('tool:swing').length === swings + 1 && bumped.includes('npc') && bumped.includes('bully') && of('stick:hit').length === hits0 && of('prop:hit').length === propHits, JSON.stringify(bumped));
+    assert('the pedestrian reacts, the bully stumbles, the calm dog and everybody stay unharmed (nothing pushed)', !!npc && !!bully && npc.state !== npcState && bully.state === 'STUMBLE' && dog.state === 'CALM' && dog.active && Math.hypot(dog.x - dogBefore.x, dog.y - dogBefore.y) < 1.5, `${npc?.state} ${bully?.state} ${dog.state}`);
     assert('the query never lists a body that is not a prop or wall', tool.hits.items.slice(0, tool.hits.n).every(i => !i.body || [0x10, 0x20].includes(i.body.collisionFilter.category)));
     ctx.dogs.unloadMap();
     ctx.chase.reset();

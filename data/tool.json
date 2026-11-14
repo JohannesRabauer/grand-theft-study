@@ -56,5 +56,10 @@
     "pebble": { "amount": 3, "texture": "ammo-pebble" },
     "chestnut": { "amount": 2, "texture": "ammo-chestnut" },
     "acorn": { "amount": 2, "texture": "ammo-acorn" }
+  },
+  "hits": {
+    "_doc": "What the tools can bump (story 17.x, tools/HitTargets.js, tools/hitLogic.js). Pebbles, the thrown stick and the swung stick now reach nearly everything: pedestrians (who dash away with a shout and stars), bullies (who stumble), road vehicles (which honk and stop for `vehicleStop` s), pigeons and cats (which scatter) and ducks (which dive: a ripple), besides the props, bushes and bells they always hit. It is all comic and never harmful: nobody is hurt, nothing is pushed by a Matter force, only the reaction of the thing hit plays. Radii in px: `pebble`, `stick` (thrown), `npc`, `bully`, `critter`, `dog`; the vehicle's hull is its real size plus the shot radius. A bully stumbles `bullyStumble` s over `bullyDistance` px. `water`: shots fly over open water and splash (ripples), a thrown stick that would land in it comes to rest on the bank it left.",
+    "pebble": 3, "stick": 4, "npc": 6, "bully": 7, "critter": 5, "dog": 6,
+    "bullyStumble": 1.3, "bullyDistance": 22, "vehicleStop": 0.9, "npcLevel": 2
   }
 }

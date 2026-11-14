@@ -71,6 +71,12 @@ export class Critters {
     this.label.setVisible(false);
   }
 
+  // Is (x, y) water (the pond, the river)? Ducks only swim there.
+  inWater(x, y) {
+    const { surfaces } = this.ctx;
+    return surfaces.at(x, y) === 'water' && surfaces.at(x - 5, y) === 'water' && surfaces.at(x + 5, y) === 'water' && surfaces.at(x, y + 4) === 'water' && surfaces.at(x, y - 4) === 'water';
+  }
+
   // The distance from a point to the nearest kid on foot or rider that would startle an animal there; fills this.away with the direction away from it.
   threat(x, y) {
     let best = Infinity;
@@ -90,7 +96,9 @@ export class Critters {
     for (let i = 0; i < this.list.length; i++) {
       const c = this.list[i];
       const near = c.kind === 'duck' ? Infinity : this.threat(c.x, c.y);
+      const px = c.x, py = c.y;
       const ev = c.update(dt, near, this.away.x, this.away.y);
+      if (c.kind === 'duck' && !this.inWater(c.x, c.y)) { c.x = px; c.y = py; if (!this.inWater(c.homeX, c.homeY)) c.homeX = c.x; } // a duck never leaves the pond
       if (ev === 'scatter') ctx.events.emit('critter:scatter', { kind: c.kind, id: c.id });
       else if (ev === 'back') ctx.events.emit('critter:back', { kind: c.kind, id: c.id });
       const s = this.sprites[i];

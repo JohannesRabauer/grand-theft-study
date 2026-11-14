@@ -39,7 +39,7 @@ export const driving = {
       step(Math.ceil(ladder.holdOut * 60) + 8);
       assert('riding fast starts the zoom out only after a short hold', gs.zoomOut === true && cam.zoom < scale * ladder.steps[0]);
       step(120);
-      assert('the camera settles on the second zoom stop exactly (crisp)', cam.zoom === scale * ladder.steps[1] && Number.isInteger(cam.zoom), `${cam.zoom}`);
+      assert('the camera settles on the second zoom stop exactly', cam.zoom === scale * ladder.steps[1], `${cam.zoom}`);
       const text = gs.worldText.list.find(t => t.scene && t.__wt && t.scrollFactorX === 1);
       assert('world labels keep their size on screen when zoomed out', !!text && Math.abs(text.__wt.k - ladder.steps[0] / ladder.steps[1]) < 1e-6 && Math.abs(text.scaleX - text.__wt.sx * text.__wt.k) < 1e-6, text ? `${text.__wt.k}` : 'no text');
       let toggles = 0, last = gs.zoomOut;

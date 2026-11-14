@@ -4,7 +4,7 @@ import { makeToolArt } from './ToolArt.js';
 import { makeStickArt } from './StickArt.js';
 import { makeHiResArt } from './HiResArt.js';
 import { makeParticleSheet } from './ParticleArt.js';
-import { makeNpcArt } from './NpcArt.js';
+import { makeNpcArt, makeLookoutArt } from './NpcArt.js';
 import { makeCharacterArt } from './CharacterArt.js';
 import { makeDefenseArt } from './DefenseArt.js';
 import { makeDojoArt } from './DojoArt.js';
@@ -140,6 +140,7 @@ export class BootScene extends Phaser.Scene {
       this.makeArrow();
     }
     makeNpcArt(this, this.cache.json.get('npcs'), res.scale);
+    makeLookoutArt(this, res.scale); // story 17.x: the phone lookouts
     makeToolArt(this, res.scale);
     makeStickArt(this, res.scale, this.cache.json.get('stick-world'), this.cache.json.get('neighbors'));
     makeCharacterArt(this, characters, res.scale);

@@ -73,7 +73,9 @@ export const chaseLevels = {
     const lo = ctx.lookouts.spots[0];
     player.teleport(lo.x + 30, lo.y + 10);
     gs.snapCamera();
-    step(2);
+    step(20);
+    assert('a lookout first only notices (a moment to react before it spots)', spots.length === 0 && lo.notice > 0);
+    step(Math.ceil(ctx.chase.cfg.lookout.noticeSeconds * 60));
     assert('a player inside the radius is spotted: event, gang called, kids exposed', spots.length === 1 && spots[0].id === lo.id && ctx.chase.level >= 1 && ctx.chase.exposed > 0, `${spots.length} lvl ${ctx.chase.level} exp ${ctx.chase.exposed} alive ${player.alive} pinned ${player.pinned} rest ${lo.rest} en ${ctx.chase.lvl.enabled} off ${game.lookoutsOff} hid ${ctx.chase.perception.hiddenFor(player)} d ${Math.hypot(player.x - lo.x, player.y - lo.y).toFixed(0)} ${ctx.world.id} n ${ctx.lookouts.spots.length}`);
     step(30);
     assert('the same lookout rests before it spots again', spots.length === 1);

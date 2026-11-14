@@ -255,6 +255,7 @@ console.log(`chase checks passed: path ${n} tiles, A* avg ${avg.toFixed(3)} ms, 
   assert.ok(chase.level.spawnByLevel.slice(4).every(l => l.includes('scooter')), 'levels 4 and 5 bring e-scooters');
   assert.ok(!chase.level.spawnByLevel.slice(0, 4).some(l => l.includes('scooter')), 'and nothing earlier does');
   const lo = chase.lookout;
+  assert.ok(lo.noticeSeconds >= 0.5 && lo.noticeSeconds <= 3, 'a lookout gives a moment to react before it spots');
   assert.ok(lo.radius > chase.perception.senseRadius && lo.raise >= 1 && lo.cooldown > lo.exposeSeconds, 'sane lookout numbers');
   const spots = map.objects.filter(o => o.type === 'lookout');
   assert.ok(spots.length >= 2, 'the town has lookouts');

@@ -125,7 +125,7 @@ export class GrabTargets {
       profile = buildSpeedProfile(route, y.profileStep, y.curve, y.comfort, def.speed);
       this.profiles.set(def.id, profile);
     }
-    Object.assign(t, { active: true, id, route, profile, lane: def.lane ?? def.id, speed: def.speed, cruise: def.speed, blocked: 0, retry: 0, recoveries: 0, braking: false, propAhead: null, propWait: 0, shove: null, s, x: 0, y: 0, heading: 0, vx: 0, vy: 0 });
+    Object.assign(t, { active: true, id, route, profile, lane: def.lane ?? def.id, speed: def.speed, cruise: def.speed, blocked: 0, retry: 0, recoveries: 0, braking: false, propAhead: null, propWait: 0, shove: null, startle: 0, s, x: 0, y: 0, heading: 0, vx: 0, vy: 0 });
     routeAt(route, s, this.pt);
     t.heading = Math.atan2(this.pt.ty, this.pt.tx);
     t.speed = Math.min(def.speed, profileAt(profile, route, s));
@@ -181,6 +181,7 @@ export class GrabTargets {
     const cy = cam.scrollY + cam.height / 2;
     for (const t of this.pool) {
       if (!t.active) continue;
+      if (t.startle > 0) t.startle -= dt;
       const wish = this.wish(t);
       t.braking = wish < t.speed - 3;
       t.speed = approachSpeed(t.speed, wish, y.accel, y.brake, dt);
@@ -215,6 +216,7 @@ export class GrabTargets {
   // The speed this vehicle wants right now (px/s): cruise, bends, the leader of its lane, whatever stands in its way.
   wish(t) {
     if (window.SCHULWEG_TESTMAPS && t.testNoYield) return t.cruise;
+    if (t.startle > 0) return 0; // bumped by a pebble or a stick: it honks and stands for a moment
     const { ctx } = this;
     const y = this.cfg.yield;
     const L = t.kcfg.length, W = t.kcfg.width;

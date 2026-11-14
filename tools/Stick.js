@@ -2,9 +2,9 @@ import { Tool, updateAimDir } from './Tool.js';
 import { swingZone, swingHits, makeHits } from './swingLogic.js';
 
 // The stick (story 6.2, CAP-17, AD-24): a close-range tool, third on the belt. toolUse (hold it for a swing every 0.35 s, tap it
-// for one) swings it in an arc in the aim direction, with a visible swoosh. What it can hit is decided by a query of OBJECTS only
-// (tools/swingLogic.js: props, bushes, doorbells and the pinata; people and animals are never candidates: no list of them is ever
-// passed in and the query refuses any body that is not PROP or STATIC). Targets:
+// for one) swings it in an arc in the aim direction, with a visible swoosh. Objects are decided by the query of tools/swingLogic.js
+// (props, bushes, doorbells and the pinata); pedestrians, bullies, vehicles and animals in the arc are bumped, comically and
+// harmlessly, by ctx.hits (tools/HitTargets.js, story 17.x). Targets:
 //   props    knock() with the stick's damage and push: crates and boxes smash (debris, maybe coins), cones and cans fly;
 //   bushes   shake, leaves, once per day a loot drop (entities/Bushes.js);
 //   doorbells ring: Ding-Dong and the ding-dong-run (entities/Doorbells.js);
@@ -71,6 +71,8 @@ export class Stick extends Tool {
       if (t) swingHits(hits, zone, kind, t.items, (it, pt) => t.locate(it, pt));
     }
     for (let i = 0; i < hits.n; i++) this.apply(hits.kinds[i], hits.items[i], hits.dist[i]);
+    const bumped = ctx.hits.swing(zone, this.shotInfo); // pedestrians, bullies, vehicles and animals in the arc (story 17.x)
+    hits.n += bumped;
     ctx.events.emit('tool:swing', { player: player.index, x: player.x, y: player.y, dx: dir.x, dy: dir.y, hits: hits.n });
     return hits.n;
   }

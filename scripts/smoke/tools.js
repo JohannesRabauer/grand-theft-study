@@ -141,16 +141,21 @@ export const throwingStick = {
     gs.matter.world.on('collisionactive', watch);
     standAt(T(3), T(55));
     const ex = player.x + 8;
-    const placeAt = (b, dx) => { gs.matter.body.setPosition(b, { x: ex + dx, y: player.y }); gs.matter.body.setVelocity(b, { x: 0, y: 0 }); };
+    const placeAt = (b, dx, dy = 0) => { gs.matter.body.setPosition(b, { x: ex + dx, y: player.y + dy }); gs.matter.body.setVelocity(b, { x: 0, y: 0 }); };
     const npc = ctx.crowd.list.find(n => n.active);
     const dog = ctx.dogs.spawn(ex + 120, player.y, 'CALM');
     const bully = ctx.chase.spawn('foot');
     const hitsBefore = count('prop:hit');
+    const bumps = [];
+    const onBump = e => bumps.push(e);
+    ctx.events.on('tool:hit', onBump);
     const dogBefore = { x: dog.x, y: dog.y };
+    const parked = ctx.grabs.pool.map(t => t.active);
+    for (const t of ctx.grabs.pool) t.active = false; // no car on this stretch of the main road
     const hold = () => { // keep them exactly on the line of flight
       placeAt(dog.body, 120);
-      placeAt(npc.body, 60);
-      if (bully) placeAt(bully.body, 180);
+      placeAt(npc.body, 60, 40); // beside the line of flight: people are bumped now (story 17.x, the `hits` scenario), this is about the dog
+      if (bully) placeAt(bully.body, 180, -40);
     };
     intent.aim = { x: ex + 100, y: player.y };
     intent.toolUse = true;
@@ -160,7 +165,9 @@ export const throwingStick = {
     gs.matter.world.off('collisionstart', watch);
     gs.matter.world.off('collisionactive', watch);
     const d3 = of('stick:landed')[4].dist;
-    assert('bully, pedestrian and dog on the flight line change nothing: lands at full range, no prop hit', !!npc && !!bully && flyFrames >= 0 && Math.abs(d3 - cfg.maxRange) < 4 && count('prop:hit') === hitsBefore, `${d3.toFixed(1)} px, hits ${count('prop:hit') - hitsBefore}`);
+    ctx.events.off('tool:hit', onBump);
+    ctx.grabs.pool.forEach((t, i) => { t.active = parked[i]; });
+    assert('people beside the flight line and a calm dog change nothing: lands at full range, no prop hit', !!npc && flyFrames >= 0 && Math.abs(d3 - cfg.maxRange) < 4 && count('prop:hit') === hitsBefore && bumps.length === 0, `${d3.toFixed(1)} px, bumps ${bumps.map(e => e.kind)}`);
     assert('the engine reported no contact with anything but props or walls', touched.every(c => c === 0x10 || c === 0x20), JSON.stringify(touched));
     assert('the dog was not hurt or moved: still calm and standing on its spot', dog.active && dog.state === 'CALM' && Math.hypot(dog.x - dogBefore.x, dog.y - dogBefore.y) < 1);
     assert('the stick body is a PROJECTILE masking only props and walls', body.collisionFilter.category === 0x80 && body.collisionFilter.mask === 0);

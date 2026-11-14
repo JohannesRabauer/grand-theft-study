@@ -2,6 +2,7 @@ import { Tool, updateAimDir } from './Tool.js';
 import { CAT, MASK } from '../physics/categories.js';
 import { addProjectile } from '../physics/bodies.js';
 import { flightPoint } from './Slingshot.js';
+import { overWater } from './hitLogic.js';
 import { throwParams, heightAt, contactCounts, settle, canPickup, stickStatus } from './stickLogic.js';
 
 const DEG = Math.PI / 180;
@@ -148,13 +149,20 @@ export class ThrowingStick extends Tool {
     this.spin += cfg.spin * dt;
     sprite.setPosition(pos.x, pos.y - h).setRotation(this.spin).setDepth(pos.y + 20);
     shadow.setPosition(pos.x, pos.y + 1).setDepth(pos.y - 1).setAlpha(1 - h / (cfg.arcHeight * 2));
+    if (h <= cfg.clearHeight && this.ctx.hits.shot(pos.x, pos.y, this.ctx.hits.cfg.stick, this.shotInfo)) this.dead = true; // bumps people, animals and vehicles below head height (story 17.x)
   }
 
   // The stick comes down where it is (a prop or wall was hit, or the throw ended); in a wall, water or a tree it rests just before.
   land() {
     const { path, stick } = this;
     const { surfaces, particles } = this.ctx;
-    settle(this.p0, path, this.dead ? this.t : this.life, (x, y) => !surfaces.solid(surfaces.at(x, y)));
+    const t = this.dead ? this.t : this.life;
+    flightPoint(this.p1, path.sx, path.sy, path.dx, path.dy, path.speed, path.wx, path.wy, t);
+    if (surfaces.at(this.p1.x, this.p1.y) === 'water') { // it came down in the water: a splash, and it is fished out on the bank it left
+      particles.emit('splash', this.p1.x, this.p1.y, { count: 5 });
+      particles.emit('ripple', this.p1.x, this.p1.y);
+    }
+    settle(this.p0, path, t, (x, y) => !surfaces.solid(surfaces.at(x, y)));
     stick.x = this.p0.x;
     stick.y = this.p0.y;
     this.park();
@@ -199,6 +207,7 @@ export class ThrowingStick extends Tool {
       if (!other) continue;
       const cat = other.collisionFilter.category;
       const prop = cat === CAT.PROP ? this.ctx.props.byBody.get(other.id) : null;
+      if (cat === CAT.STATIC && overWater(this.ctx.surfaces.at.bind(this.ctx.surfaces), body.position.x, body.position.y, this.path.dx, this.path.dy)) continue; // flies out over the water
       if (!contactCounts(this.cfg, h, cat, !!prop?.body.isStatic)) continue;
       this.dead = true;
       if (!prop?.alive) continue;

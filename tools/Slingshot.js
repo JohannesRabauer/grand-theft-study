@@ -2,6 +2,7 @@ import { ammoBonus } from '../services/shopLogic.js';
 import { Tool, updateAimDir } from './Tool.js';
 import { CAT, MASK } from '../physics/categories.js';
 import { addProjectile } from '../physics/bodies.js';
+import { overWater } from './hitLogic.js';
 
 const DEG = Math.PI / 180;
 
@@ -179,6 +180,10 @@ export class Slingshot extends Tool {
       const pos = s.body.position;
       s.sprite.setPosition(pos.x, pos.y - h).setDepth(pos.y + 20);
       s.shadow.setPosition(pos.x, pos.y + 1).setDepth(pos.y - 1);
+      if (this.ctx.hits.shot(pos.x, pos.y, this.ctx.hits.cfg.pebble, this.shotInfo)) { // a pedestrian, bully, vehicle or animal (story 17.x)
+        s.dead = true;
+        this.ctx.particles.emit('spark', pos.x, pos.y, { count: 4 });
+      }
     }
   }
 
@@ -191,6 +196,11 @@ export class Slingshot extends Tool {
   }
 
   release(s) {
+    const { x, y } = s.body.position;
+    if (s.t >= s.life && this.ctx.surfaces.at(x, y) === 'water') {
+      this.ctx.particles.emit('splash', x, y, { count: 4 });
+      this.ctx.particles.emit('ripple', x, y);
+    }
     s.active = false;
     s.sprite.setVisible(false);
     s.shadow.setVisible(false);
@@ -204,7 +214,7 @@ export class Slingshot extends Tool {
       const s = this.byBody.get(a.id) ?? this.byBody.get(b.id);
       if (!s || !s.active || s.dead) continue;
       const other = this.byBody.has(a.id) ? b : a;
-      if (other.collisionFilter.category === CAT.STATIC && this.cfg.passFence && this.overFence(s)) continue;
+      if (other.collisionFilter.category === CAT.STATIC && ((this.cfg.passFence && this.overFence(s)) || this.overWater(s))) continue;
       s.dead = true;
       if (other.collisionFilter.category === CAT.PROP) {
         const p = this.ctx.props.byBody.get(other.id);
@@ -217,6 +227,11 @@ export class Slingshot extends Tool {
       }
       this.ctx.particles.emit('spark', s.body.position.x, s.body.position.y, { count: 4 });
     }
+  }
+
+  // Pebbles fly out over open water (the wall bodies of the pond and the river do not stop them) and splash where they come down.
+  overWater(s) {
+    return overWater(this.ctx.surfaces.at.bind(this.ctx.surfaces), s.body.position.x, s.body.position.y, s.dx, s.dy);
   }
 
   // Pebbles fly through fences: is the shot (a few pixels ahead) over a fence tile?

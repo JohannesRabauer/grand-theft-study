@@ -15,8 +15,9 @@
     "graceSeconds": 3
   },
   "lookout": {
-    "_doc": "Phone lookouts (story 7.2, entities/Lookouts.js): the map objects `lookout` stand and watch with a phone. A player on foot or riding inside `radius` px who is not hidden is spotted: the lookout emits lookout:spotted, calls the gang (the Aerger level rises by `raise`, at least to 1) and exposes the player for `exposeSeconds` (hiding spots do not work meanwhile). A lookout needs `cooldown` seconds before it spots again.",
+    "_doc": "Phone lookouts (story 7.2, entities/Lookouts.js): the map objects `lookout` stand and watch with a phone. A player on foot or riding inside `radius` px who is not hidden is spotted: the lookout emits lookout:spotted, calls the gang (the Aerger level rises by `raise`, at least to 1) and exposes the player for `exposeSeconds` (hiding spots do not work meanwhile). The lookout first notices (a \"?\" over its head, the ring turns red) and spots only after `noticeSeconds` of staying in sight, so there is time to step back or hide; the notice fades when the player leaves. A lookout needs `cooldown` seconds before it spots again.",
     "radius": 90,
+    "noticeSeconds": 1.1,
     "raise": 1,
     "cooldown": 14,
     "exposeSeconds": 6
