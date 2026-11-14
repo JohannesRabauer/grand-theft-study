@@ -134,3 +134,40 @@ export function makeNpcArt(scene, cfg, scale) {
   finish(p).shadow(14, 12.5, 12, 2);
   p.done();
 }
+
+// The phone lookout (story 17.x): a teen in a purple hoodie and a cap with the brim to the side, watching with a phone. Frame 0 looks at the
+// phone (screen glow on the face), frame 1 holds it to the ear and has the other hand up (calling the gang). 24x32 grid like the pedestrians.
+function lookout(p, frame) {
+  const hood = '#6a3a8e', hoodD = darken(hood, 0.28), hoodL = lighten(hood, 0.22), skin = '#e6b78f', pants = '#2c3552', cap = '#1d1d24';
+  p.px(pants, 7, 21, 4, 7); p.px(pants, 13, 21, 4, 7); p.px(darken(pants, 0.3), 10, 21, 1, 7);        // legs
+  p.px('#e8e8ee', 6, 27, 5, 3); p.px('#e8e8ee', 13, 27, 5, 3); p.px('#8a8a96', 6, 29, 5, 1); p.px('#8a8a96', 13, 29, 5, 1); // sneakers
+  p.px(hood, 6, 11, 12, 11);                                                                           // torso
+  p.px(hoodD, 14, 12, 4, 10); p.px(hoodL, 7, 12, 2, 8); p.px(hoodD, 6, 21, 12, 1);
+  p.px(hoodD, 9, 17, 6, 3); p.px(darken(hood, 0.45), 9, 17, 6, 1);                                    // the kangaroo pocket
+  p.px(hoodD, 10, 12, 1, 4); p.px(hoodD, 13, 12, 1, 4); p.px('#e8e8ee', 10, 15, 1, 1); p.px('#e8e8ee', 13, 15, 1, 1); // hood strings
+  p.px(hood, 3, 12, 3, 8); p.px(skin, 3, 20, 3, 2);                                                    // left arm hangs
+  if (frame === 0) {
+    p.px(hood, 18, 12, 3, 5); p.px(hood, 14, 15, 5, 3); p.px(skin, 13, 16, 2, 2);                       // right arm bent to the chest
+    p.px('#16161e', 12, 14, 3, 5); p.px('#8fe8ff', 13, 15, 1, 3); p.px('#e8fbff', 13, 15, 1, 1);        // the phone with its lit screen
+  } else {
+    p.px(hood, 18, 9, 3, 6); p.px(skin, 18, 7, 3, 3); p.px('#16161e', 17, 5, 2, 4); p.px('#8fe8ff', 17, 6, 1, 2); // the phone at the ear
+    p.px(hood, 1, 8, 3, 8); p.px(skin, 1, 6, 3, 3);                                                     // the other hand raised: here, here!
+  }
+  p.px(skin, 10, 9, 4, 2);                                                                             // neck
+  p.ell(skin, 12, 6, 6, 5.5);                                                                          // head
+  p.px(darken(skin, 0.15), 16, 5, 2, 4);
+  p.px('#222222', 9, 6, 2, 2); p.px('#222222', 14, 6, 2, 2); p.px('#ffffff', 9, 6, 1, 1); p.px('#ffffff', 14, 6, 1, 1);
+  p.px('#9a4a3a', 11, 9, 3, 1);                                                                        // a smirk
+  p.ell(cap, 12, 3, 7, 3.5); p.px(cap, 5, 3, 14, 2); p.px('#3a3a48', 5, 3, 14, 1);                    // the cap, brim to the side
+  p.px(cap, 16, 4, 7, 2); p.px('#c8352f', 11, 1, 3, 1);                                                // brim and a red logo
+}
+
+export function makeLookoutArt(scene, scale) {
+  const f = scale / 2;
+  for (let frame = 0; frame < 2; frame++) {
+    const p = new ScaledPen(scene, `lookout-${frame}`, 24, 32, f);
+    lookout(p, frame);
+    p.lit(OUT, scale > 1).shadow(12, 29.5, 8, 2.5);
+    p.done();
+  }
+}

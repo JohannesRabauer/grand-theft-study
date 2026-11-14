@@ -7,8 +7,8 @@
   "deadband": 0.004,
   "follow": 0.15,
   "ladder": {
-    "_doc": "Zoom stops of the Medium and High tiers (render scale 2, GameScene.updateZoom): the camera rests on exact integer zoom (2 and 1 with the render scale), where the 2x textures stay crisp. `steps`: zoom factors, first = standing, last = fast (0.5 shows twice the world, each texel pair averages into one screen pixel). Out after `holdOut` s above `outAbove` px/s, back after `holdIn` s below `inBelow` px/s; `smooth` (1/s) and `maxRate` (zoom factor per s) shape the glide between the stops. Low keeps the continuous `min`..`max` zoom above.",
-    "steps": [1.0, 0.5],
+    "_doc": "Zoom stops of the Medium and High tiers (render scale 2, GameScene.updateZoom): the camera rests on exact integer zoom (2 and 1 with the render scale), where the 2x textures stay crisp. `steps`: zoom factors, first = standing, last = fast (0.75 shows a third more of the world; 0.5 would show twice the world and is crisper but too far out to make anything out). Out after `holdOut` s above `outAbove` px/s, back after `holdIn` s below `inBelow` px/s; `smooth` (1/s) and `maxRate` (zoom factor per s) shape the glide between the stops. Low keeps the continuous `min`..`max` zoom above.",
+    "steps": [1.0, 0.75],
     "outAbove": 96,
     "inBelow": 78,
     "holdOut": 0.3,

@@ -131,7 +131,9 @@ export const skates = {
     quiet();
     const bus = grabs.pool.find(t => t.active);
     const cruises = grabs.pool.map(t => t.cruise);
-    for (const t of grabs.pool) { t.testNoYield = true; if (t !== bus) t.speed = t.cruise = 0; }
+    const actives = grabs.pool.map(t => t.active);
+    for (const t of grabs.pool) { t.testNoYield = true; if (t !== bus) { t.speed = t.cruise = 0; t.active = false; } } // only this bus is in play (another one near the second kid would claim its interact)
+    bus.speed = bus.cruise; bus.startle = 0; // vehicles ease their speed now: the bus starts this test at full speed
     const setBus = x => { bus.s = x - 112; bus.heading = 0; step(1); }; // on the straight eastbound lane (the heading would need a moment to ease there)
     const behind = (gap, speed = bus.speed) => place(player, bus.x - bus.kcfg.length / 2 - gap, bus.y, speed, 0);
     setBus(420);
@@ -301,10 +303,13 @@ export const skates = {
     // ---- an early press far from any bus still gets off the skates; the next press mounts the nearest lying pair
     quiet();
     place(player, T(7), T(51));
+    const wasActive = grabs.pool.map(t => t.active);
+    for (const t of grabs.pool) t.active = false; // whichever bus happens to drive by the start of the main road just now is not "near"
     step(2);
     intent.interact = true;
     step(1);
     intent.interact = false;
+    grabs.pool.forEach((t, i) => { t.active = wasActive[i]; });
     assert('far from a bus the interact press dismounts the skates as usual', player.vehicle === 'foot' && !skatesSvc.isMounted(0));
     const pair = skatesSvc.parked.find(b => b.visible && Math.hypot(b.x - player.x, b.y - player.y) < 4);
     place(player, pair.x, pair.y);
@@ -330,6 +335,7 @@ export const skates = {
     intent.hold = true;
     step(20);
     const grabbedOne = player.grabbing && !p2.grabbing && !grabs.claims(1);
+    const dbg = { g0: player.grabbing, g1: p2.grabbing, veh: player.vehicle, px: Math.round(player.x), bx: Math.round(bus.x), busSpeed: Math.round(bus.speed), bus: bus.id, stumble: slotOf(player).stumble, near: slotOf(player).near, pinned: player.pinned, zoom: gs.cameras.main.zoom, hold: intent.hold };
     i2.hold = true;
     step(5);
     const stillNotP2 = !p2.grabbing;
@@ -341,7 +347,7 @@ export const skates = {
     const only2 = !player.grabbing && p2.grabbing && of('grab:end').at(-1).player === 0;
     i2.hold = false;
     step(3);
-    assert('co-op: one hangs on while the other cannot reach, then both, and each lets go on its own', grabbedOne && stillNotP2 && both && only2 && !p2.grabbing && of('grab:end').at(-1).player === 1 && of('grab:end').at(-1).reason === 'release', JSON.stringify({grabbedOne,stillNotP2,both,only2,end:of('grab:end').at(-1)}));
+    assert('co-op: one hangs on while the other cannot reach, then both, and each lets go on its own', grabbedOne && stillNotP2 && both && only2 && !p2.grabbing && of('grab:end').at(-1).player === 1 && of('grab:end').at(-1).reason === 'release', JSON.stringify({grabbedOne,stillNotP2,both,only2,dbg,end:of('grab:end').at(-1)}));
     [player,p2].forEach((p,index) => { p.body.collisionFilter.mask = masks[index]; });
 
     // ---- leaving the map ends a grab (no stuck state); then back to the neutral kid
@@ -357,7 +363,7 @@ export const skates = {
     intent.move.x = 0;
     ctx.particles.emit = emit;
     grabs.random = Math.random;
-    grabs.pool.forEach((t, i) => { t.speed = t.cruise = cruises[i]; delete t.testNoYield; });
+    grabs.pool.forEach((t, i) => { t.speed = t.cruise = cruises[i]; t.active = actives[i]; delete t.testNoYield; });
     delete ctx.surfaces.at;
     if (skatesSvc.isMounted(1)) skatesSvc.dismount(p2);
     ctx.state.replace(before);

@@ -16,6 +16,9 @@ for (const l of ['de', 'en']) for (const k of ['critter.feed', 'critter.fed']) a
 // ---- the map
 const crit = town.objects.filter(o => o.type === 'critter');
 for (const k of ['pigeon', 'cat', 'duck']) assert.ok(crit.filter(o => o.kind === k).length >= 2, `at least two ${k}s`);
+for (const o of crit.filter(o => o.kind === 'duck')) { // a duck lives on open water, with room to swim on every side
+  for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) assert.equal(town.legend[town.rows[o.y + dy][o.x + dx]], 'water', `${o.id} swims in the water (${o.x + dx},${o.y + dy})`);
+}
 for (const o of crit.filter(o => o.kind === 'cat')) assert.equal(town.legend[town.rows[o.y][o.x]], 'fence', `${o.id} sits on a fence`);
 
 // ---- a pigeon scatters when someone comes close and returns later

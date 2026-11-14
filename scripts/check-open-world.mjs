@@ -8,7 +8,7 @@ import { gridOf, reachable, validateObject } from '../services/worldLogic.js';
 import { streetCatalog, safeStreetPosition, validStreetRecords } from '../vehicles/streetLogic.js';
 import { buildRoute, routeAt, easeHeading } from '../vehicles/routeLogic.js';
 import { trafficFootprintFree, gapAhead, stopSpeed, approachSpeed, classifyHit } from '../vehicles/trafficLogic.js';
-import { PLAY_KINDS, playLayout, validatePlay } from '../entities/playLogic.js';
+import { PLAY_KINDS, PLAY_ANIM_SECONDS, playLayout, playPose, validatePlay } from '../entities/playLogic.js';
 import { Pathfinder } from '../ai/Pathfinding.js';
 import { StreetRides } from '../entities/StreetRides.js';
 const read = p => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
@@ -144,5 +144,18 @@ for(const object of town.objects.filter(o=>o.type==='play')) {
   for(const p of layout)assert.equal(!!surfaces[town.legend[town.rows[Math.floor(p.y/16)][Math.floor(p.x/16)]]].solid,object.kind==='floater');
 }
 assert.throws(()=>playLayout({kind:'unknown'},null,16));
+{ // the toys move: a swing swings both ways and dies down, the bridge ends are fixed, dominoes fall one after another, the cart is physics
+  const pose={dx:0,dy:0,rot:0}, K=play.kinds;
+  let lo=0,hi=0; for(let t=0;t<3;t+=0.02){ playPose('swing',0,1,t,1,K.swing,pose); lo=Math.min(lo,pose.dx); hi=Math.max(hi,pose.dx); }
+  assert.ok(lo<-8&&hi>8,'a pushed swing goes to both sides');
+  assert.equal(playPose('swing',0,1,PLAY_ANIM_SECONDS.swing+0.1,1,K.swing,pose),false,'and comes to rest');
+  playPose('swing',0,1,8,1,K.swing,pose); assert.ok(Math.hypot(pose.dx,pose.dy)<5,'the swing has died down by the end');
+  playPose('bridge',0,5,0.4,1,K.bridge,pose); assert.ok(Math.abs(pose.dy)<1e-9,'the bridge ends are fixed');
+  playPose('bridge',2,5,0.05,1,K.bridge,pose); assert.ok(Math.abs(pose.dy)>1,'the middle of the bridge swings');
+  const rot=i=>{playPose('dominoes',i,6,0.4,1,K.dominoes,pose);return pose.rot;};
+  assert.ok(rot(0)>rot(3)&&rot(3)>=rot(5)&&rot(0)>1.4,'dominoes fall one after another');
+  assert.equal(playPose('cart',0,1,1,1,K.cart,pose),false,'the cart rolls by physics');
+  for(const kind of ['kite','flag','floater']) { playPose(kind,0,1,0,0,K[kind],pose); const a=pose.dx; playPose(kind,0,1,1.3,0,K[kind],pose); assert.ok(pose.dx!==a||pose.rot!==0,`${kind} moves on its own`); }
+}
 assert.ok(validateObject({type:'play',id:'bad',x:1,y:1,kind:'unknown'},catalog,{},'town').length);
 console.log(`open-world checks passed: ${oldArea} -> ${area} reachable tiles (${(area/oldArea).toFixed(2)}x), four object-scoped rides, migration, routes/yielding and eight play types`);
