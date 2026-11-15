@@ -1,0 +1,37 @@
+{
+  "format": "layered-cutscene/1",
+  "id": "CHANGE-ME",
+  "size": [960, 540],
+  "duration": 8,
+  "fit": "cover",
+  "pixelArt": false,
+  "assets": {
+    "bg_far": "bg_far.png",
+    "bg_mid": "bg_mid.png",
+    "torso": "torso.png",
+    "head": "head.png"
+  },
+  "layers": [
+    { "id": "far", "asset": "bg_far", "depth": 5, "cover": true },
+    { "id": "mid", "asset": "bg_mid", "depth": 2.5, "y": 400, "anchor": [0.5, 1] },
+    { "id": "hero", "rig": "hero", "depth": 1, "x": 480, "y": 380, "pose": "idle" }
+  ],
+  "rigs": {
+    "hero": {
+      "parts": [
+        { "id": "torso", "asset": "torso", "pivot": [0.5, 0.88], "z": 0 },
+        { "id": "head", "parent": "torso", "asset": "head", "pivot": [0.5, 0.92], "at": [0, -100], "z": 2 }
+      ],
+      "poses": { "idle": {} }
+    }
+  },
+  "tracks": [],
+  "effects": [
+    { "type": "fade", "from": 0, "to": 0.7, "fromAlpha": 0, "toAlpha": 1 },
+    { "type": "fade", "from": 7.2, "to": 8, "fromAlpha": 1, "toAlpha": 0 },
+    { "type": "dollyZoom", "from": 0.3, "to": 7.6, "amount": -0.25 },
+    { "type": "breathe", "target": "hero.torso", "amount": 0.015, "period": 3.2 },
+    { "type": "oscillate", "target": "hero.head", "prop": "rot", "amp": 2, "period": 4 }
+  ],
+  "cues": []
+}

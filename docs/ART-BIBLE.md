@@ -6,7 +6,8 @@ The target look of the game and the rules every art change follows (epic 16, CAP
 **The look in one sentence:** a warm, readable, hand-made pixel town at 480x270 base pixels where nothing
 reads as a tile-aligned rectangle, lit from the top left, friendly even at night.
 
-Everything is procedural (AD-30): drawn in canvas code from grid and object data, seeded, no external assets. Static art is
+World art is procedural (AD-30): drawn in canvas code from grid and object data, seeded. Authored pictures (title picture,
+cutscenes) may be image files under `assets/art/` (allowed since 2026-11-15, `layered-cutscene` skill). Static art is
 built once at map load; animation lives in shaders, particles or pooled sprites. Medium and High render 960x540
 (textures drawn at 2x, displayed at 0.5), Low renders 480x270 at 1x; the rules below are stated in **base pixels** (1 base
 pixel = 2 texture pixels on Medium/High).

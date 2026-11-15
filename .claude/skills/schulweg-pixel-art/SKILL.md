@@ -15,7 +15,9 @@ Before drawing a tile, sprite, prop, building, interior, light, shader or partic
 
 ## The rules
 
-1. **Procedural only** (AD-30): canvas/Phaser code, seeded, built once at map load. No image files, no network.
+1. **World art is procedural** (AD-30): tiles, sprites and props are canvas/Phaser code, seeded, built once at map load. Image
+   files are allowed (dropped 2026-11-15) for pictures that are authored rather than drawn from map data, such as the title
+   picture and cutscenes (`assets/art/`, made with the `layered-cutscene` skill); they never replace world art.
 2. **Base pixels:** think in the 480x270 grid. Medium/High draw at 2x and display at 0.5; Low is 1x. Same keys for both sets.
 3. **Palette:** 5-step ramp per material (shadow, dark, base, light, highlight) from `docs/ART-BIBLE.md`; hue-shift shadows
    cool and highlights warm; outline colour `OUT` `#16161e`; no pure black or white.

@@ -1,0 +1,89 @@
+{
+  "format": "layered-cutscene/1",
+  "id": "demo",
+  "size": [960, 540],
+  "duration": 9,
+  "fit": "cover",
+  "pixelArt": false,
+  "assets": {
+    "bg_sky": "bg_sky.png",
+    "bg_town": "bg_town.png",
+    "bg_street": "bg_street.png",
+    "fg_bush": "fg_bush.png",
+    "torso": "torso.png",
+    "head": "head.png",
+    "eyes_open": "eyes_open.png",
+    "eyes_closed": "eyes_closed.png",
+    "mouth_closed": "mouth_closed.png",
+    "mouth_open": "mouth_open.png",
+    "mouth_o": "mouth_o.png",
+    "arm_upper_f": "arm_upper_f.png",
+    "arm_upper_b": "arm_upper_b.png",
+    "arm_fore_f": "arm_fore_f.png",
+    "arm_fore_b": "arm_fore_b.png",
+    "hand_f": "hand_f.png",
+    "hand_b": "hand_b.png",
+    "thigh_f": "thigh_f.png",
+    "thigh_b": "thigh_b.png",
+    "shin_f": "shin_f.png",
+    "shin_b": "shin_b.png"
+  },
+  "layers": [
+    { "id": "sky", "asset": "bg_sky", "depth": 6, "cover": true },
+    { "id": "town", "asset": "bg_town", "depth": 3, "x": 480, "y": 398, "scale": 0.72, "anchor": [0.5, 1] },
+    { "id": "street", "asset": "bg_street", "depth": 1.6, "x": 480, "y": 384, "anchor": [0.5, 0] },
+    { "id": "hero", "rig": "kid", "depth": 1, "x": 420, "y": 360 },
+    { "id": "bush", "asset": "fg_bush", "depth": 0.7, "x": 130, "y": 560, "anchor": [0.5, 1] }
+  ],
+  "rigs": {
+    "kid": {
+      "parts": [
+        { "id": "torso", "asset": "torso", "pivot": [0.5, 0.88], "z": 0 },
+        { "id": "head", "parent": "torso", "asset": "head", "pivot": [0.5, 0.92], "at": [0, -100], "z": 2 },
+        { "id": "eyes", "parent": "head", "asset": "eyes_open", "frames": ["eyes_closed"], "pivot": [0.5, 0.5], "at": [0, -52], "z": 3 },
+        { "id": "mouth", "parent": "head", "asset": "mouth_closed", "frames": ["mouth_open", "mouth_o"], "pivot": [0.5, 0.5], "at": [0, -16], "z": 3 },
+        { "id": "arm_upper_b", "parent": "torso", "asset": "arm_upper_b", "pivot": [0.5, 0.08], "at": [-36, -94], "z": -1 },
+        { "id": "arm_fore_b", "parent": "arm_upper_b", "asset": "arm_fore_b", "pivot": [0.5, 0.06], "at": [0, 64], "z": -1 },
+        { "id": "hand_b", "parent": "arm_fore_b", "asset": "hand_b", "pivot": [0.5, 0.1], "at": [0, 58], "z": -1 },
+        { "id": "thigh_b", "parent": "torso", "asset": "thigh_b", "pivot": [0.5, 0.06], "at": [-18, -6], "z": -2 },
+        { "id": "shin_b", "parent": "thigh_b", "asset": "shin_b", "pivot": [0.4, 0.05], "at": [0, 68], "z": -2 },
+        { "id": "thigh_f", "parent": "torso", "asset": "thigh_f", "pivot": [0.5, 0.06], "at": [18, -6], "z": -1.5 },
+        { "id": "shin_f", "parent": "thigh_f", "asset": "shin_f", "pivot": [0.4, 0.05], "at": [0, 68], "z": -1.5 },
+        { "id": "arm_upper_f", "parent": "torso", "asset": "arm_upper_f", "pivot": [0.5, 0.08], "at": [36, -94], "z": 4 },
+        { "id": "arm_fore_f", "parent": "arm_upper_f", "asset": "arm_fore_f", "pivot": [0.5, 0.06], "at": [0, 64], "z": 4 },
+        { "id": "hand_f", "parent": "arm_fore_f", "asset": "hand_f", "pivot": [0.5, 0.1], "at": [0, 58], "z": 4 }
+      ],
+      "poses": {
+        "idle": {
+          "arm_upper_f": { "rot": -8 }, "arm_fore_f": { "rot": 6 },
+          "arm_upper_b": { "rot": 8 }, "arm_fore_b": { "rot": -6 },
+          "thigh_f": { "rot": -3 }, "thigh_b": { "rot": 3 }
+        },
+        "wave": {
+          "arm_upper_f": { "rot": -150 }, "arm_fore_f": { "rot": 25 }, "hand_f": { "rot": 10 },
+          "arm_upper_b": { "rot": 10 }, "arm_fore_b": { "rot": -10 },
+          "thigh_f": { "rot": -3 }, "thigh_b": { "rot": 3 },
+          "head": { "rot": 6 }
+        }
+      }
+    }
+  },
+  "tracks": [
+    { "target": "hero", "prop": "pose", "keys": [[0, "idle"], [2.2, "idle"], [2.8, "wave", "backOut"], [5.6, "wave"], [6.3, "idle", "sineInOut"]] },
+    { "target": "hero", "prop": "y", "add": true, "keys": [[0, 0], [2.2, 0], [2.5, -10, "quadOut"], [2.8, 0, "quadIn"]] }
+  ],
+  "effects": [
+    { "type": "fade", "from": 0, "to": 0.8, "fromAlpha": 0, "toAlpha": 1 },
+    { "type": "fade", "from": 8.2, "to": 9, "fromAlpha": 1, "toAlpha": 0 },
+    { "type": "dollyZoom", "from": 0.3, "to": 8.6, "amount": -0.3, "ease": "sineInOut" },
+    { "type": "breathe", "target": "hero.torso", "amount": 0.018, "period": 3.4 },
+    { "type": "oscillate", "target": "hero.head", "prop": "rot", "amp": 2, "period": 4.2 },
+    { "type": "oscillate", "target": "hero.arm_fore_f", "prop": "rot", "amp": 22, "period": 0.55, "from": 2.9, "to": 5.6, "hold": false },
+    { "type": "blink", "target": "hero.eyes", "frames": ["eyes_open", "eyes_closed"], "every": [2, 4.5] },
+    { "type": "talk", "target": "hero.mouth", "frames": ["mouth_closed", "mouth_open", "mouth_o"], "from": 3.0, "to": 6.0, "rate": 9 },
+    { "type": "oscillate", "target": "bush", "prop": "rot", "amp": 0.8, "period": 3.1 }
+  ],
+  "cues": [
+    { "t": 2.9, "type": "say", "text": "Hi! Ready for school?", "until": 6.2 }
+  ]
+}

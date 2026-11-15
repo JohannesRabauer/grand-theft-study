@@ -38,6 +38,7 @@ checks.push('check-tone.mjs');
 checks.push('check-balance.mjs');
 checks.push('check-lookmetrics.mjs');
 checks.push('check-lighting.mjs');
+checks.push('check-cutscenes.mjs');
 checks.push('check-shadows.mjs');
 checks.push('check-vegetation.mjs');
 checks.push('check-buildings.mjs');

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutscene Preview</title>
+<style>
+  :root { --bg: #14161c; --panel: #1e212a; --text: #e6e8ee; --muted: #9aa0ad; --accent: #f2b544; --warn: #ff7a6b; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: 1fr auto; }
+  #stage { width: 100%; height: 100%; display: block; min-height: 0; }
+  .bar { background: var(--panel); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .bar input[type=range] { flex: 1 1 240px; accent-color: var(--accent); }
+  button { background: #2c3040; color: var(--text); border: 1px solid #3a3f52; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  label { color: var(--muted); display: inline-flex; gap: 4px; align-items: center; }
+  #time { font-variant-numeric: tabular-nums; min-width: 92px; }
+  #msg { color: var(--warn); flex-basis: 100%; white-space: pre-wrap; }
+  #msg:empty { display: none; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="bar">
+  <button id="play">Pause</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+  <span id="time">0.00 / 0.00 s</span>
+  <label><input id="loop" type="checkbox" checked> loop</label>
+  <label>speed <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+  <label><input id="pivots" type="checkbox"> pivots</label>
+  <label><input id="bounds" type="checkbox"> bounds</label>
+  <label><input id="frameBox" type="checkbox" checked> stage frame</label>
+  <label>fit <select id="fit"><option>contain</option><option>cover</option></select></label>
+  <div id="msg"></div>
+</div>
+<script type="module">
+import { loadCutscene, drawFrame } from '../runtime/canvas2d-adapter.js';
+
+const q = new URLSearchParams(location.search);
+const sceneUrl = new URL(q.get('scene') || 'scene.json', location.href);
+const $ = id => document.getElementById(id);
+const canvas = $('stage'), ctx = canvas.getContext('2d');
+let cs, images, t = Number(q.get('t')) || 0, playing = !q.has('paused'), last = performance.now();
+
+try {
+  const json = await fetch(sceneUrl).then(r => { if (!r.ok) throw new Error(`${r.status} ${sceneUrl}`); return r.json(); });
+  ({ cs, images } = await loadCutscene(json, sceneUrl));
+  document.title = `${json.id || 'scene'} · Cutscene Preview`;
+  if (cs.errors.length) $('msg').textContent = 'Scene problems:\n- ' + cs.errors.join('\n- ');
+} catch (e) { $('msg').textContent = 'Could not load scene: ' + e.message + '\nOpen with ?scene=<url of scene.json>'; throw e; }
+
+function resize() { const r = canvas.getBoundingClientRect(); canvas.width = Math.max(1, r.width * devicePixelRatio); canvas.height = Math.max(1, r.height * devicePixelRatio); }
+addEventListener('resize', resize); resize();
+
+function overlay(c, frame, fit) {
+  const [W, H] = frame.size;
+  if ($('frameBox').checked) { c.strokeStyle = '#f2b544'; c.lineWidth = 1; c.strokeRect(fit.x + 0.5, fit.y + 0.5, W * fit.scale - 1, H * fit.scale - 1); }
+  for (const it of frame.items) {
+    const [a, b, cc, d, e, f] = it.matrix;
+    const P = (x, y) => [(a * x + cc * y + e) * fit.scale + fit.x, (b * x + d * y + f) * fit.scale + fit.y];
+    if ($('bounds').checked) {
+      c.strokeStyle = 'rgba(120,200,255,.7)'; c.beginPath();
+      [[0, 0], [it.w, 0], [it.w, it.h], [0, it.h]].map(p => P(...p)).forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p)));
+      c.closePath(); c.stroke();
+    }
+    if ($('pivots').checked && it.part) {
+      const [x, y] = P(it.originX * it.w, it.originY * it.h);
+      c.fillStyle = '#ff4fd8'; c.beginPath(); c.arc(x, y, 3.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.font = '11px system-ui'; c.fillText(it.part, x + 5, y - 5);
+    }
+  }
+}
+
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { t += dt * Number($('speed').value); if (t > cs.duration) t = $('loop').checked ? 0 : (playing = false, cs.duration); }
+  const frame = cs.evaluate(t);
+  drawFrame(ctx, frame, images, { fit: $('fit').value, smoothing: !cs.scene.pixelArt, background: '#000', overlay });
+  $('scrub').value = Math.round((t / cs.duration) * 1000);
+  $('time').textContent = `${t.toFixed(2)} / ${cs.duration.toFixed(2)} s`;
+  $('play').textContent = playing ? 'Pause' : 'Play';
+  const gaps = cs.coverage(t);
+  if (!cs.errors.length) $('msg').textContent = gaps.length ? gaps.map(g => `Layer ${g.layer} leaves the stage empty at ${g.gaps.join(', ')}`).join('\n') : '';
+  requestAnimationFrame(tick);
+}
+$('play').onclick = () => { playing = !playing; if (playing && t >= cs.duration) t = 0; };
+$('scrub').oninput = e => { t = (e.target.value / 1000) * cs.duration; playing = false; };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } if (e.code === 'ArrowRight') t = Math.min(cs.duration, t + 0.1); if (e.code === 'ArrowLeft') t = Math.max(0, t - 0.1); });
+window.__cutscene = { get t() { return t; }, set t(v) { t = v; }, cs, pause: () => (playing = false) };
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
