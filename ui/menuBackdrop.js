@@ -52,6 +52,13 @@ export function backdropRects(w, h, seed = 5) {
 
 // Painted once into a canvas texture at the render scale (a few thousand rectangles are too many to replay as Graphics every frame).
 export function drawBackdrop(scene, res) {
+  if (scene.textures.exists('title-art')) { // the pixel-art title picture (assets/art/title-screen.jpg, made with ChatGPT), cropped to fill the view; a dark veil keeps the menu text readable
+    const src = scene.textures.get('title-art').getSourceImage();
+    const k = Math.max(res.w / src.width, res.h / src.height);
+    scene.add.image(res.w / 2, res.h / 2, 'title-art').setScale(k).setDepth(-10);
+    scene.add.rectangle(0, 0, res.w, res.h, 0x16161e, 0.28).setOrigin(0).setDepth(-9.9);
+    return null;
+  }
   const key = `menu-backdrop-${res.scale}`;
   if (!scene.textures.exists(key)) {
     const canvas = scene.textures.createCanvas(key, res.w * res.scale, res.h * res.scale);

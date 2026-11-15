@@ -3,7 +3,7 @@
 // itself falls back to index.html. Phaser comes from a CDN and is cached the same way. The cache name is replaced with the commit by the
 // Pages workflow, so a new version drops the old cache.
 const CACHE = 'schulweg-dev';
-const SHELL = ['./', 'index.html', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const SHELL = ['./', 'index.html', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'assets/art/title-screen.jpg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
