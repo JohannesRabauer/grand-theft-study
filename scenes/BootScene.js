@@ -52,6 +52,7 @@ export class BootScene extends Phaser.Scene {
     this.load.json('attr-growth', 'data/attr-growth.json');
     this.load.json('tricks', 'data/tricks.json');
     this.load.json('park', 'data/park.json');
+    this.load.image('title-art', 'assets/art/title-screen.jpg'); // the title picture (a missing file only means the drawn backdrop is used)
     this.load.json('grab', 'data/grab.json');
     this.load.json('traffic', 'data/traffic.json');
     this.load.json('shop', 'data/shop.json');
