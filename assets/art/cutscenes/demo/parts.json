@@ -1,0 +1,353 @@
+{
+  "torso": {
+    "file": "torso.png",
+    "size": [
+      97,
+      123
+    ],
+    "pivot": [
+      0.5,
+      0.88
+    ],
+    "sheetBox": [
+      28,
+      32,
+      101,
+      127
+    ]
+  },
+  "head": {
+    "file": "head.png",
+    "size": [
+      121,
+      121
+    ],
+    "pivot": [
+      0.5,
+      0.92
+    ],
+    "sheetBox": [
+      160,
+      18,
+      125,
+      125
+    ]
+  },
+  "arm_upper_f": {
+    "file": "arm_upper_f.png",
+    "size": [
+      35,
+      79
+    ],
+    "pivot": [
+      0.5,
+      0.08
+    ],
+    "sheetBox": [
+      326,
+      26,
+      39,
+      83
+    ]
+  },
+  "arm_upper_b": {
+    "file": "arm_upper_b.png",
+    "size": [
+      35,
+      79
+    ],
+    "pivot": [
+      0.5,
+      0.08
+    ],
+    "sheetBox": [
+      396,
+      26,
+      39,
+      83
+    ]
+  },
+  "arm_fore_f": {
+    "file": "arm_fore_f.png",
+    "size": [
+      31,
+      69
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      466,
+      26,
+      35,
+      73
+    ]
+  },
+  "arm_fore_b": {
+    "file": "arm_fore_b.png",
+    "size": [
+      31,
+      69
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      536,
+      26,
+      35,
+      73
+    ]
+  },
+  "thigh_f": {
+    "file": "thigh_f.png",
+    "size": [
+      41,
+      81
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      26,
+      196,
+      45,
+      85
+    ]
+  },
+  "thigh_b": {
+    "file": "thigh_b.png",
+    "size": [
+      41,
+      81
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      106,
+      196,
+      45,
+      85
+    ]
+  },
+  "shin_f": {
+    "file": "shin_f.png",
+    "size": [
+      53,
+      85
+    ],
+    "pivot": [
+      0.5,
+      0.05
+    ],
+    "sheetBox": [
+      184,
+      196,
+      57,
+      89
+    ]
+  },
+  "shin_b": {
+    "file": "shin_b.png",
+    "size": [
+      53,
+      85
+    ],
+    "pivot": [
+      0.5,
+      0.05
+    ],
+    "sheetBox": [
+      284,
+      196,
+      57,
+      89
+    ]
+  },
+  "hand_f": {
+    "file": "hand_f.png",
+    "size": [
+      37,
+      35
+    ],
+    "pivot": [
+      0.5,
+      0.1
+    ],
+    "sheetBox": [
+      386,
+      196,
+      41,
+      39
+    ]
+  },
+  "hand_b": {
+    "file": "hand_b.png",
+    "size": [
+      37,
+      35
+    ],
+    "pivot": [
+      0.5,
+      0.1
+    ],
+    "sheetBox": [
+      456,
+      196,
+      41,
+      39
+    ]
+  },
+  "eyes_open": {
+    "file": "eyes_open.png",
+    "size": [
+      50,
+      23
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      32,
+      376,
+      54,
+      27
+    ]
+  },
+  "eyes_closed": {
+    "file": "eyes_closed.png",
+    "size": [
+      54,
+      11
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      140,
+      386,
+      58,
+      15
+    ]
+  },
+  "mouth_closed": {
+    "file": "mouth_closed.png",
+    "size": [
+      26,
+      11
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      246,
+      384,
+      30,
+      15
+    ]
+  },
+  "mouth_open": {
+    "file": "mouth_open.png",
+    "size": [
+      27,
+      14
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      316,
+      381,
+      31,
+      18
+    ]
+  },
+  "mouth_o": {
+    "file": "mouth_o.png",
+    "size": [
+      17,
+      19
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      391,
+      374,
+      21,
+      23
+    ]
+  },
+  "bg_sky": {
+    "file": "bg_sky.png",
+    "size": [
+      1240,
+      700
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "bg_town": {
+    "file": "bg_town.png",
+    "size": [
+      1400,
+      313
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      0,
+      7,
+      1400,
+      313
+    ]
+  },
+  "bg_street": {
+    "file": "bg_street.png",
+    "size": [
+      1500,
+      170
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      0,
+      0,
+      1500,
+      170
+    ]
+  },
+  "fg_bush": {
+    "file": "fg_bush.png",
+    "size": [
+      438,
+      230
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      13,
+      30,
+      438,
+      230
+    ]
+  }
+}

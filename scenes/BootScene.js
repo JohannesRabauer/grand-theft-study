@@ -164,7 +164,10 @@ export class BootScene extends Phaser.Scene {
     for (const key of this.textures.getTextureKeys()) {
       if (!key.startsWith('__') && key !== 'arrow') this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
-    this.scene.start('Menu');
+    // ?cutscene=<id> plays a layered cutscene (assets/art/cutscenes/<id>/) once before the menu, for checking one
+    const cutscene = new URLSearchParams(location.search).get('cutscene');
+    if (cutscene) this.scene.start('Cutscene', { id: cutscene, next: 'Menu' });
+    else this.scene.start('Menu');
   }
 
   makeTiles(defs, size) {

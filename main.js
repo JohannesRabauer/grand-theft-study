@@ -2,6 +2,7 @@ import { BootScene } from './scenes/BootScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { UIScene } from './scenes/UIScene.js';
+import { CutsceneScene } from './cutscene/CutsceneScene.js';
 import { MINIGAME_CLASSES } from './minigames/index.js';
 import { installScaling } from './ui/scaling.js';
 import { resolveRes } from './services/quality.js';
@@ -39,7 +40,8 @@ const game = new Phaser.Game({
     }
   },
   // minigame scenes (AD-20) are registered once and only started on demand; UI stays last so it draws above them
-  scene: [BootScene, MenuScene, GameScene, ...Object.values(MINIGAME_CLASSES), UIScene],
+  // the cutscene player (layered-cutscene skill) is last, so it draws above everything while it plays
+  scene: [BootScene, MenuScene, GameScene, ...Object.values(MINIGAME_CLASSES), UIScene, CutsceneScene],
   callbacks: { preBoot: g => { g.registry.set('res', res); g.registry.set('mapIndex', mapIndex); } }
 });
 installScaling(game, res.renderW, res.renderH);

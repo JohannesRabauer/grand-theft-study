@@ -114,7 +114,7 @@ skates can still hold on behind a bus or tram. Ordinary shops, including the new
 
 ## Known limitations
 
-- All art is procedural (no image files, AD-30) and drawn in code, so it has no hand-made detail beyond what the art bible describes; sound and music are synthesised (Web Audio). Saved mornings, school lessons and the expanded open world are playable; remaining day-flow is tracked in the BMAD backlog.
+- World art is procedural (AD-30) and drawn in code; only authored pictures (title picture, layered cutscenes in `assets/art/`) are image files, so it has no hand-made detail beyond what the art bible describes; sound and music are synthesised (Web Audio). Saved mornings, school lessons and the expanded open world are playable; remaining day-flow is tracked in the BMAD backlog.
 - Phone performance is unmeasured on real hardware (desktop proxy only); the reference phone is not chosen.
 - Touch has no weather or map button; the map key does nothing yet.
 - Bullies, props and the slingshot are tuned by feel, not playtested with children.

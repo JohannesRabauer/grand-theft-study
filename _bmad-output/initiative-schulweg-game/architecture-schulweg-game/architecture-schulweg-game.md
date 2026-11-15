@@ -129,6 +129,7 @@ Dependency rule (extends the prototype's): scenes → ctx/services → entities 
 - **Binds:** CAP-34, CAP-4, CAP-31
 - **Prevents:** hand-placed one-off art that drifts from the grid, and visual fixes that need map edits.
 - **Rule:** The ground renderer builds transitions, shores and edge details from each tile's neighbours (surface ids from AD-6) at map load into the static ground texture; no per-frame redraw. Buildings, doors, fences, hedges and street furniture are drawn by one procedural environment art module (`scenes/EnvArt.js`) from tile and object data using the HiResArt palette and shading rules, with matching art for Low (1x) and Medium/High (2x). Doors are `door`, `dojo` or `shop` objects drawn with frame, steps and mat so they are recognisable; walls are never plain filled squares. Art changes must not change collision, pathfinding or map data.
+- **Amended 2026-11-15:** the old "no image files" reading is dropped. World art stays procedural as above; authored pictures that are not drawn from map data (the title picture, layered cutscenes made with `.claude/skills/layered-cutscene/`) may be image files under `assets/art/`, loaded by the boot or cutscene scene.
 
 ### AD-31 — Lighting, post effects and the art bible (added 2026-11-08, epic 16)
 - **Binds:** CAP-35, CAP-34, CAP-31, CAP-30, CAP-33
