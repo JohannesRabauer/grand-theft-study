@@ -39,7 +39,8 @@ row 1: torso with neck (no arms, no head, shoulder and hip areas fully drawn), h
 row 2: front upper arm, back upper arm, front forearm with sleeve end, back forearm, front hand open, back hand open;
 row 3: front thigh, back thigh, front lower leg with shoe, back lower leg with shoe;
 row 4: pair of open eyes, pair of closed eyes, mouth closed smile, mouth open, mouth "o".
-Limbs straight and vertical, with rounded overlapping joint ends like a paper puppet. No shadows on the ground.
+Limbs straight and vertical, with rounded overlapping joint ends like a paper puppet, but WITHOUT any circles, dots, pins or
+joint markers drawn on them (generators like to add them; they stay visible when the parts rotate). No shadows on the ground.
 Flat solid pure magenta background (#FF00FF) everywhere, no gradient, no texture. Nothing magenta on the character.
 ```
 - If the character wears pink or purple, use pure green `#00FF00` and say so to the slicer with `--key #00ff00`.
@@ -74,6 +75,13 @@ pure magenta background (#FF00FF), nothing cut off at the edges.
 Another route that keeps the light consistent: generate the whole background once, then ask the generator to
 "remove the <houses> and fill in the sky behind them" for the far plate, and to "show only the <houses> on magenta" for the
 middle plate.
+
+## 4b. Generating in one chat
+
+Keep the character reference, the parts sheet and all plates in **one chat**: the style and the character stay the same. Order:
+character reference, parts sheet, far plate, middle plate (magenta), foreground plate (magenta). The generator will often
+paint houses and trees into the far plate as well; that is fine when the middle plate frames them at the same positions
+(ask for "the same scene"), so the layers line up at rest and separate only when the camera moves.
 
 ## 5. Checks before slicing
 

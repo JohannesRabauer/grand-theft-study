@@ -1,6 +1,8 @@
 # Provider: another skill (or an image API tool) makes the images
 
 Use when the project profile names a skill or tool for images (`image source: skill <name>` or `api <tool>`).
+The `chatgpt-image` skill (ChatGPT in the built-in browser, no API key) is one such skill: give it the prompt, the output
+path and, for follow-ups, say it should stay in the same chat. Its output is the original PNG, transparency included.
 
 1. Write the same prompts as in `manual-generator.md` (style block, reference, parts sheet, plates).
 2. Invoke the named skill with each prompt and the target file path, or call the tool. Pass the reference image when the

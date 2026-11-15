@@ -3,7 +3,7 @@
 //
 //   playCutscene(this, 'demo', { onDone })            from a running scene: pauses it, plays, resumes it, then calls onDone
 //   this.scene.start('Cutscene', { id, next: 'Menu' }) as a scene of its own, then starts "next"
-//   ?cutscene=<id> in the URL plays it once before the menu (BootScene)
+//   ?cutscene=<id> in the URL plays it once before the menu (BootScene); args.seenKey stores "seen" in localStorage when it ends
 import { queueCutsceneJson, queueCutsceneAssets, PhaserCutscenePlayer } from './phaser3-adapter.js';
 
 export const cutsceneUrl = id => `assets/art/cutscenes/${id}/scene.json`;
@@ -73,7 +73,8 @@ export class CutsceneScene extends Phaser.Scene {
   finish() {
     if (this.finished) return;
     this.finished = true;
-    const { resume, next, nextData, onDone } = this.args;
+    const { resume, next, nextData, onDone, seenKey } = this.args;
+    if (seenKey) try { localStorage.setItem(seenKey, '1'); } catch { /* ignore */ }
     this.player?.destroy();
     this.player = null;
     if (next) this.scene.start(next, nextData);

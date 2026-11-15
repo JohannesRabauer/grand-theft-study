@@ -165,8 +165,14 @@ export class BootScene extends Phaser.Scene {
       if (!key.startsWith('__') && key !== 'arrow') this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
     // ?cutscene=<id> plays a layered cutscene (assets/art/cutscenes/<id>/) once before the menu, for checking one
-    const cutscene = new URLSearchParams(location.search).get('cutscene');
+    const qs = new URLSearchParams(location.search);
+    const cutscene = qs.get('cutscene');
+    let introSeen = false;
+    try { introSeen = localStorage.getItem('schulweg.introSeen') === '1'; } catch { /* storage blocked: show it every time */ }
+    // the intro cutscene plays once per browser before the menu (?intro replays it; ?nointro, ?debug and the scripted ?bench runs skip it, so the screenshot and smoke scripts reach the menu at once)
+    const intro = !qs.has('bench') && !qs.has('debug') && !qs.has('nointro') && (qs.has('intro') || !introSeen);
     if (cutscene) this.scene.start('Cutscene', { id: cutscene, next: 'Menu' });
+    else if (intro) this.scene.start('Cutscene', { id: 'intro', next: 'Menu', seenKey: 'schulweg.introSeen' });
     else this.scene.start('Menu');
   }
 

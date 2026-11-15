@@ -1,0 +1,353 @@
+{
+  "torso": {
+    "file": "torso.png",
+    "size": [
+      232,
+      346
+    ],
+    "pivot": [
+      0.5,
+      0.88
+    ],
+    "sheetBox": [
+      58,
+      31,
+      236,
+      350
+    ]
+  },
+  "head": {
+    "file": "head.png",
+    "size": [
+      341,
+      312
+    ],
+    "pivot": [
+      0.5,
+      0.92
+    ],
+    "sheetBox": [
+      349,
+      40,
+      345,
+      316
+    ]
+  },
+  "backpack": {
+    "file": "backpack.png",
+    "size": [
+      204,
+      248
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      710,
+      89,
+      208,
+      252
+    ]
+  },
+  "arm_upper_f": {
+    "file": "arm_upper_f.png",
+    "size": [
+      101,
+      271
+    ],
+    "pivot": [
+      0.5,
+      0.08
+    ],
+    "sheetBox": [
+      972,
+      72,
+      105,
+      275
+    ]
+  },
+  "arm_upper_b": {
+    "file": "arm_upper_b.png",
+    "size": [
+      101,
+      271
+    ],
+    "pivot": [
+      0.5,
+      0.08
+    ],
+    "sheetBox": [
+      1173,
+      72,
+      105,
+      275
+    ]
+  },
+  "arm_fore_f": {
+    "file": "arm_fore_f.png",
+    "size": [
+      101,
+      253
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      1373,
+      90,
+      105,
+      257
+    ]
+  },
+  "arm_fore_b": {
+    "file": "arm_fore_b.png",
+    "size": [
+      101,
+      257
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      79,
+      435,
+      105,
+      261
+    ]
+  },
+  "hand_f": {
+    "file": "hand_f.png",
+    "size": [
+      120,
+      188
+    ],
+    "pivot": [
+      0.5,
+      0.1
+    ],
+    "sheetBox": [
+      307,
+      457,
+      124,
+      192
+    ]
+  },
+  "hand_b": {
+    "file": "hand_b.png",
+    "size": [
+      120,
+      188
+    ],
+    "pivot": [
+      0.5,
+      0.1
+    ],
+    "sheetBox": [
+      551,
+      457,
+      124,
+      192
+    ]
+  },
+  "thigh_f": {
+    "file": "thigh_f.png",
+    "size": [
+      147,
+      287
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      797,
+      412,
+      151,
+      291
+    ]
+  },
+  "thigh_b": {
+    "file": "thigh_b.png",
+    "size": [
+      127,
+      285
+    ],
+    "pivot": [
+      0.5,
+      0.06
+    ],
+    "sheetBox": [
+      1067,
+      414,
+      131,
+      289
+    ]
+  },
+  "shin_f": {
+    "file": "shin_f.png",
+    "size": [
+      143,
+      287
+    ],
+    "pivot": [
+      0.5,
+      0.05
+    ],
+    "sheetBox": [
+      1318,
+      412,
+      147,
+      291
+    ]
+  },
+  "shin_b": {
+    "file": "shin_b.png",
+    "size": [
+      132,
+      273
+    ],
+    "pivot": [
+      0.5,
+      0.05
+    ],
+    "sheetBox": [
+      57,
+      739,
+      136,
+      276
+    ]
+  },
+  "eyes_open": {
+    "file": "eyes_open.png",
+    "size": [
+      219,
+      118
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      267,
+      806,
+      223,
+      122
+    ]
+  },
+  "eyes_closed": {
+    "file": "eyes_closed.png",
+    "size": [
+      219,
+      118
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      551,
+      806,
+      223,
+      122
+    ]
+  },
+  "mouth_closed": {
+    "file": "mouth_closed.png",
+    "size": [
+      143,
+      86
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      845,
+      842,
+      147,
+      90
+    ]
+  },
+  "mouth_open": {
+    "file": "mouth_open.png",
+    "size": [
+      140,
+      91
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      1103,
+      842,
+      144,
+      95
+    ]
+  },
+  "mouth_o": {
+    "file": "mouth_o.png",
+    "size": [
+      130,
+      86
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      1331,
+      842,
+      134,
+      90
+    ]
+  },
+  "bg_far": {
+    "file": "bg_far.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "bg_mid": {
+    "file": "bg_mid.png",
+    "size": [
+      1536,
+      816
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      0,
+      0,
+      1536,
+      816
+    ]
+  },
+  "fg_leaves": {
+    "file": "fg_leaves.png",
+    "size": [
+      1536,
+      974
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "sheetBox": [
+      0,
+      0,
+      1536,
+      974
+    ]
+  }
+}

@@ -64,6 +64,15 @@ the names. Use `--grid 4x3` when the generator put one part per cell, `--merge N
 eyes), `--scale F` to bring a big sheet to stage size (the same factor for every sheet of one character), `--pixel N` for
 pixel art. `parts.json` records sizes and pivot guesses from the names; check pivots in the preview.
 
+Slice into a **working folder that is not shipped** (`<source dir>/<id>/sliced/`), then make the shippable files:
+
+```bash
+python scripts/optimize_assets.py <source dir>/<id>/sliced <out>/<id> --scene <out>/<id>/scene.json --quality 88
+```
+
+It converts every asset named in `scene.json` to a small WebP (alpha kept; real run: 6.9 MB of PNG became 0.7 MB) and rewrites
+the `assets` map. Run it after every re-slice; the engine loads the WebP files.
+
 ## Step 4: rig and animate (`scene.json`)
 
 The format is in `references/scene-format.md`; start from `templates/scene.template.json` or the demo
@@ -75,6 +84,10 @@ The format is in `references/scene-format.md`; start from `templates/scene.templ
   `pose` track that blends between poses.
 - `effects`: procedural motion on top (`dollyZoom kenBurns parallaxPan shake breathe oscillate drift blink talk fade`).
 - `cues`: timed events; `say` shows a subtitle, other types are passed to the game.
+
+To place parts: from `parts.json` and the contact sheet note where each joint sits in its part's image, then `at` = joint
+position minus the parent's pivot position (pixels, unscaled). Scale the whole character with the rig layer's `scale` (the parts
+stay at full resolution), compare in the preview with `pivots` on, and fix joints in the idle pose and the extreme pose.
 
 Prefer **poses + effects** over many hand keys: a pose track for the gestures, `breathe` on the torso, a small `oscillate`
 on the head, `blink`, `talk` while a line is spoken. Small amounts read best: breathing 1-2 %, head sway 1-3 degrees, a

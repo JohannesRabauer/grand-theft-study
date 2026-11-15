@@ -108,9 +108,34 @@ def components(mask):
     return comps, labels
 
 
+def bleed(rgba, passes=8):
+    """Gives fully transparent pixels the colour of their opaque neighbours (instead of the key colour), so smooth scaling in
+    the engine does not pull a pink halo into the edges."""
+    rgb = rgba[..., :3].copy()
+    known = rgba[..., 3] > 0
+    for _ in range(passes):
+        if known.all():
+            break
+        acc = np.zeros_like(rgb)
+        cnt = np.zeros(known.shape, np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                k = np.roll(np.roll(known, dy, 0), dx, 1)
+                acc += np.roll(np.roll(rgb, dy, 0), dx, 1) * k[..., None]
+                cnt += k
+        fill = (~known) & (cnt > 0)
+        rgb[fill] = acc[fill] / cnt[fill][:, None]
+        known = known | fill
+    out = rgba.copy()
+    out[..., :3] = rgb
+    return out
+
+
 def finish(rgba, alpha_px, args):
     """Crops nothing; resizes and pads one RGBA array; returns a PIL image."""
-    img = Image.fromarray(rgba.astype(np.uint8), 'RGBA')
+    img = Image.fromarray(bleed(rgba).astype(np.uint8), 'RGBA')
     if args.pixel and args.pixel > 1:
         img = img.resize((max(1, round(img.width / args.pixel)), max(1, round(img.height / args.pixel))), Image.NEAREST)
         px = np.asarray(img).copy()
