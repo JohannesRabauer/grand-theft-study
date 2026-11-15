@@ -1,7 +1,7 @@
-# City rebuild plan (not built yet)
+# City rebuild (built 2026-11-15 with `node scripts/rebuild-town.mjs`; steps 1 to 7 done, 8 open)
 
 Decision 2026-11-14: the user freed the pinned old-town fixture (`scripts/fixtures/original-town.json`) and wants a connected, nice, big open world.
-Weekly usage was at 41 percent (cap 43), so only the plan was written.
+Built within the user's weekly usage cap of 43 percent. The script works on the snapshot `scripts/fixtures/town-before-rebuild.json`. The old-town fixture check was relaxed (old object ids must still exist). Connector roads carry no traffic yet (step 8).
 
 ## What is wrong now (from `data/maps/town.json`, 160x112)
 - The riverside ring and the market ring are 8-tile asphalt fields with one car line; the boulevard (y 54-57) dead-ends at x 86 and is not joined to the rings; the connectors are plain dirt paths.
