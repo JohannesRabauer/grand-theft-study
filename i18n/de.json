@@ -1048,5 +1048,8 @@
   "parent.sound": "Ton",
   "parent.effects": "Effekte",
   "critter.feed": "Enten füttern",
-  "critter.fed": "Die Enten quaken fröhlich und schwimmen heran!"
+  "critter.fed": "Die Enten quaken fröhlich und schwimmen heran!",
+  "cutscene.intro.l1": "Ein neuer Schultag!",
+  "cutscene.intro.l2": "Und ich darf bloß nicht zu spät kommen ...",
+  "cutscene.intro.l3": "Los geht's!"
 }

@@ -1048,5 +1048,8 @@
   "parent.sound": "Sound",
   "parent.effects": "Effects",
   "critter.feed": "Feed the ducks",
-  "critter.fed": "The ducks quack happily and swim over!"
+  "critter.fed": "The ducks quack happily and swim over!",
+  "cutscene.intro.l1": "A new school day!",
+  "cutscene.intro.l2": "And I really must not be late ...",
+  "cutscene.intro.l3": "Let's go!"
 }
