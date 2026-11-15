@@ -234,13 +234,20 @@ export const stick = {
     assert('E wraps from the stick to the slingshot', belt.current === sling);
     const balloon = ctx.balloons.items.find(b => b.color === 'green');
     assert('balloons are PROP sensor bodies: static, sensor, in the PROP category', balloon.body.isStatic && balloon.body.isSensor && balloon.body.collisionFilter.category === 0x10);
+    for (const c of ctx.crowd.list) if (c.active) gs.matter.body.setPosition(c.body, { x: 40, y: 40 }); // nobody strolls through the line of fire (pedestrians are bumped now)
+    const away = ctx.props.props.map(p => ({ p, x: p.body.position.x, y: p.body.position.y })); // the cans and crates of the fair stand in the line of fire: lift them out of it for the shot
+    for (const a of away) if (a.p.alive && Math.hypot(a.x - balloon.x, a.y - balloon.y) < 140) gs.matter.body.setPosition(a.p.body, { x: 40, y: 40 });
     standAt(balloon.x, balloon.y + 80);
     const popped0 = of('balloon:popped').length;
+    const spread0 = player.mods.spread;
+    player.mods.spread = 0; // an exact shot: where the scatter falls depends on the random stream, which every map change shifts
     intent.aim = { x: balloon.x, y: balloon.y };
     intent.toolUse = true;
     step(Math.ceil(0.5 * 60));
     intent.toolUse = false;
+    player.mods.spread = spread0;
     const popFrames = until(() => balloon.state.popped, 120);
+    for (const a of away) gs.matter.body.setPosition(a.p.body, { x: a.x, y: a.y });
     assert('a slingshot shot pops it: balloon:popped with the color, confetti', popFrames >= 0 && of('balloon:popped').length === popped0 + 1 && of('balloon:popped').at(-1).color === 'green' && of('balloon:popped').at(-1).player === 0 && emitterAlive('confetti') > 0, `${popFrames}`);
     assert('the popped balloon is gone and hit by nothing', !balloon.sprite.visible && balloon.body.collisionFilter.mask === 0);
     balloon.state.left = 0.05;
