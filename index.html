@@ -161,8 +161,16 @@
       .top nav a.wide { display: none; }
     }
     @media (max-width: 640px) {
-      table { min-width: 600px; }
-      .tablewrap { padding-bottom: 8px; }
+      /* the controls table becomes one block per action */
+      table, caption, tbody, tr, tbody th, td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr { padding: 12px 0; border-bottom: 2px solid var(--paper-dark); }
+      tbody tr:last-child { border-bottom: 0; padding-bottom: 0; }
+      tbody th, td { border: 0; padding: 2px 0; }
+      tbody th { color: #5a3d14; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.9rem; padding-bottom: 6px; }
+      td { position: relative; padding-left: 6.4em; }
+      td::before { content: attr(data-label); position: absolute; left: 0; top: 4px; font-size: 0.8rem; color: #5c4d30; }
+      td[data-label="Keyboard and mouse"]::before { content: "Keyboard"; }
     }
     @media (max-width: 420px) {
       body { font-size: 15px; }
@@ -264,23 +272,23 @@
         <h2 id="h-controls">Controls</h2>
         <p class="lead">Touch buttons show up on touch devices and hide when you use a key or the mouse.</p>
         <div class="panel paper">
-          <div class="tablewrap" tabindex="0" role="region" aria-label="Controls table, scrolls sideways on small screens">
+          <div class="tablewrap">
             <table>
               <caption>Player one. The full table, with the keys for a second player, is in the README on GitHub.</caption>
               <thead>
                 <tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">Touch</th><th scope="col">Gamepad</th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">Move</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</td><td>Joystick, left half of the screen</td><td>Left stick or d-pad</td></tr>
-                <tr><th scope="row">Sprint</th><td><kbd>Shift</kbd></td><td>Double-chevron button</td><td>B</td></tr>
-                <tr><th scope="row">Jump, bike bell, ollie</th><td><kbd>Space</kbd></td><td>Big button</td><td>A</td></tr>
-                <tr><th scope="row">Interact, get on or off a ride</th><td><kbd>F</kbd></td><td>Circle button</td><td>Y</td></tr>
-                <tr><th scope="row">Use a tool</th><td>Left click, aim with the mouse</td><td>Tool button, drag to aim</td><td>RT, aim with the right stick</td></tr>
-                <tr><th scope="row">Switch tool</th><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Small triangle button</td><td>LB and RB</td></tr>
-                <tr><th scope="row">Block, or roll while walking</th><td><kbd>R</kbd></td><td>Shield button</td><td>X</td></tr>
-                <tr><th scope="row">Kiai shout</th><td><kbd>V</kbd></td><td>Burst button</td><td>Right-stick click</td></tr>
-                <tr><th scope="row">Map</th><td><kbd>M</kbd></td><td>Map button</td><td>Back</td></tr>
-                <tr><th scope="row">Pause</th><td><kbd>Esc</kbd></td><td>Pause button, top right</td><td>Start</td></tr>
+                <tr><th scope="row">Move</th><td data-label="Keyboard and mouse"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</td><td data-label="Touch">Joystick, left half of the screen</td><td data-label="Gamepad">Left stick or d-pad</td></tr>
+                <tr><th scope="row">Sprint</th><td data-label="Keyboard and mouse"><kbd>Shift</kbd></td><td data-label="Touch">Double-chevron button</td><td data-label="Gamepad">B</td></tr>
+                <tr><th scope="row">Jump, bike bell, ollie</th><td data-label="Keyboard and mouse"><kbd>Space</kbd></td><td data-label="Touch">Big button</td><td data-label="Gamepad">A</td></tr>
+                <tr><th scope="row">Interact, get on or off a ride</th><td data-label="Keyboard and mouse"><kbd>F</kbd></td><td data-label="Touch">Circle button</td><td data-label="Gamepad">Y</td></tr>
+                <tr><th scope="row">Use a tool</th><td data-label="Keyboard and mouse">Left click, aim with the mouse</td><td data-label="Touch">Tool button, drag to aim</td><td data-label="Gamepad">RT, aim with the right stick</td></tr>
+                <tr><th scope="row">Switch tool</th><td data-label="Keyboard and mouse"><kbd>Q</kbd> <kbd>E</kbd></td><td data-label="Touch">Small triangle button</td><td data-label="Gamepad">LB and RB</td></tr>
+                <tr><th scope="row">Block, or roll while walking</th><td data-label="Keyboard and mouse"><kbd>R</kbd></td><td data-label="Touch">Shield button</td><td data-label="Gamepad">X</td></tr>
+                <tr><th scope="row">Kiai shout</th><td data-label="Keyboard and mouse"><kbd>V</kbd></td><td data-label="Touch">Burst button</td><td data-label="Gamepad">Right-stick click</td></tr>
+                <tr><th scope="row">Map</th><td data-label="Keyboard and mouse"><kbd>M</kbd></td><td data-label="Touch">Map button</td><td data-label="Gamepad">Back</td></tr>
+                <tr><th scope="row">Pause</th><td data-label="Keyboard and mouse"><kbd>Esc</kbd></td><td data-label="Touch">Pause button, top right</td><td data-label="Gamepad">Start</td></tr>
               </tbody>
             </table>
           </div>
