@@ -18,7 +18,7 @@ npx serve .
 python -m http.server 8080
 ```
 
-Open the printed URL (`http://localhost:3000` or `http://localhost:8080`). URL flags: `?debug` (FPS, physics outlines, pool counters, bully paths), `?q=low|medium|high` (quality for this load; Low has contact shadows only, Medium and High also cast shadows from buildings, trees, fences and hedges, and the water is a shader with ripples, foam and lamp reflections), `?renderer=canvas` (force the Canvas renderer: no light map, post passes, cast shadows, wind or water shader; crowns nudge by a pixel instead and water is a short loop of pre-drawn frames), `?bench` (stepping benchmark and smoke test, see below). For a phone on the same network see the protocol in docs/PERFORMANCE.md.
+Open the printed URL (`http://localhost:3000` or `http://localhost:8080`). It shows the landing page (`index.html`, pictures in `landing/`); the game itself is `play.html`, one click away. A root URL with a game flag (`/?debug`) forwards to `play.html` with the same flags. URL flags: `?debug` (FPS, physics outlines, pool counters, bully paths), `?q=low|medium|high` (quality for this load; Low has contact shadows only, Medium and High also cast shadows from buildings, trees, fences and hedges, and the water is a shader with ripples, foam and lamp reflections), `?renderer=canvas` (force the Canvas renderer: no light map, post passes, cast shadows, wind or water shader; crowns nudge by a pixel instead and water is a short loop of pre-drawn frames), `?bench` (stepping benchmark and smoke test, see below). For a phone on the same network see the protocol in docs/PERFORMANCE.md.
 
 ## Features
 
@@ -396,6 +396,7 @@ Learning content schema beyond `choice` and `typed` (all validated by `scripts/c
 
 | Path | Purpose |
 | --- | --- |
+| `index.html`, `landing/` | Landing page of the published site (static, no script needed; `landing/social.png` is the link preview picture, `landing/card.webp` a 16:9 thumbnail for other sites) |
 | `play.html`, `main.js` | Game entry page, Phaser config (960x540, or 480x270 on Low; pixel art, Matter with zero gravity) |
 | `scenes/` | Boot (load + 1x procedural textures), `HiResArt.js` (2x textures, the `Pen`), `EnvDraw.js` (shared canvas helpers: `rng`, `mix`, `shade`, `rgbOf`), `EnvArt.js`, `GroundArt.js`, `BuildingArt.js`, `StreetArt.js`, `InteriorArt.js`, `VegArt.js` (ground, buildings, street, interiors and trees drawn once at map load), `ToolArt.js` (stick, frisbee, kite, heart), Menu, Game (owns `ctx`), UI (overlay HUD) |
 | `entities/` | `Parking.js` (racks, locks, padlocks), `BikeTheft.js` (borrowed bikes and hideouts), `Garage.js`, Player, `players.js` (`ctx.players`, `ctx.forEachPlayer`, `ctx.nearestPlayer(x, y)`, `ctx.alivePlayers()`, the deprecated `ctx.player` alias for `players[0]`), caught/respawn flow (`Caught.js`), bikes (+ skid, smoke, bell effects), skateboards (`Skateboards.js`: lying boards, mounting, ollie / manual effects), skates (`Skates.js`) bus grabs (`GrabTargets.js`) and bus hits (`Traffic.js`), `pools.js` (pool registry, fade pool), `Prop.js`, `Flag.js`, `Bully.js`, `Npc.js` (pedestrians and dogs), `SpeechBubbles.js` |

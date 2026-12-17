@@ -1,4 +1,4 @@
-# CI: runs the node checks on every push and pull request, and publishes the game to GitHub Pages from main.
+# CI: runs the node checks on every push and pull request, and publishes the landing page (index.html, landing/) and the game (play.html) to GitHub Pages from main.
 name: CI and Pages
 
 on:
@@ -37,11 +37,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Stage the game (only what the browser loads)
+      - name: Stage the landing page and the game (only what the browser loads)
         run: |
           mkdir _site
-          cp play.html main.js sw.js manifest.webmanifest _site/
-          cp -r icons assets _site/
+          cp index.html play.html main.js sw.js manifest.webmanifest _site/
+          cp -r icons assets landing _site/
           sed -i "s/schulweg-dev/schulweg-${GITHUB_SHA::7}/" _site/sw.js
           for d in ai camera characters cutscene data defense entities grading i18n learning minigames missions particles physics render scenes services state tools ui vehicles; do cp -r "$d" _site/; done
           touch _site/.nojekyll

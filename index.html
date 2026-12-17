@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schulweg: a retro school-run game for the browser</title>
+  <meta name="description" content="Schulweg is a retro top-down browser game prototype. A kid walks, rides and sneaks to school through a small German town. Free to play in the browser.">
+  <meta name="theme-color" content="#16161e">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="canonical" href="https://johannesrabauer.github.io/grand-theft-study/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Schulweg: a retro school-run game for the browser">
+  <meta property="og:description" content="Walk, ride and sneak to school through a small German town. A playable prototype, free in the browser.">
+  <meta property="og:url" content="https://johannesrabauer.github.io/grand-theft-study/">
+  <meta property="og:image" content="https://johannesrabauer.github.io/grand-theft-study/landing/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Three kids race along a cobbled street towards the school: one on a skateboard, one on a bike, one running with a dog.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+    // The game used to live at this address. Old links with its URL flags still reach it.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (['debug', 'bench', 'q', 'renderer'].some(function (k) { return q.has(k); })) location.replace('play.html' + location.search);
+    })();
+  </script>
+  <style>
+    /* Colours are the ramps of the game's art bible (docs/ART-BIBLE.md) and UI kit (data/ui.json). */
+    :root {
+      --out: #16161e;
+      --ink-dark: #1f2940;
+      --ink: #2b3850;
+      --ink-light: #4a5f7f;
+      --ink-high: #8da2c0;
+      --paper: #f1e6c8;
+      --paper-light: #fbf4de;
+      --paper-dark: #cdbd96;
+      --wood: #8a6a35;
+      --wood-light: #c4915a;
+      --grass: #4f9d4a;
+      --grass-dark: #2c5f3a;
+      --grass-light: #6bb85a;
+      --asphalt: #3c3f48;
+      --asphalt-light: #5a5d66;
+      --lamp: #ffb347;
+      --lamp-light: #ffd9a0;
+      --brick: #c06a4a;
+      --text: #f1e6c8;
+      --text-dim: #c9d3e4;
+      --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", Menlo, "Courier New", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--out); color: var(--text); font: 16px/1.65 var(--mono); -webkit-text-size-adjust: 100%; }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: var(--lamp-light); text-underline-offset: 3px; }
+    a:hover { color: #fff8e6; }
+    :focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+    .skip { position: absolute; left: 8px; top: -60px; z-index: 5; background: var(--lamp); color: var(--out); padding: 8px 12px; font-weight: 700; }
+    .skip:focus { top: 8px; }
+    .wrap { width: min(1040px, 100% - 32px); margin-inline: auto; }
+    h1, h2, h3 { margin: 0; line-height: 1.15; font-weight: 700; }
+    h2 { font-size: clamp(1.45rem, 1.1rem + 1.6vw, 2rem); letter-spacing: 0.04em; text-transform: uppercase; color: var(--lamp-light); text-shadow: 3px 3px 0 var(--out); }
+    h3 { font-size: 1.05rem; letter-spacing: 0.03em; text-transform: uppercase; }
+    p { margin: 0 0 1em; }
+    p:last-child { margin-bottom: 0; }
+
+    /* ---- pixel panel: outline, lit top and left, shaded bottom and right, hard drop shadow */
+    .panel { background: var(--ink); border: 4px solid var(--out); box-shadow: inset 4px 4px 0 var(--ink-light), inset -4px -4px 0 var(--ink-dark), 6px 6px 0 rgba(0, 0, 0, 0.45); padding: 22px 22px 24px; }
+    .panel.paper { background: var(--paper); color: #2a2418; box-shadow: inset 4px 4px 0 var(--paper-light), inset -4px -4px 0 var(--paper-dark), 6px 6px 0 rgba(0, 0, 0, 0.45); }
+    .panel.paper h3 { color: #5a3d14; }
+    .panel.paper a { color: #1d4a85; }
+
+    /* ---- header */
+    .top { background: var(--ink-dark); border-bottom: 4px solid var(--out); }
+    .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .brand img { width: 32px; height: 32px; image-rendering: pixelated; }
+    .top nav { display: flex; gap: 4px 18px; flex-wrap: wrap; justify-content: flex-end; font-size: 0.9rem; }
+    .top nav a { color: var(--text-dim); text-decoration: none; padding: 4px 2px; }
+    .top nav a:hover { color: #fff; text-decoration: underline; }
+
+    /* ---- hero */
+    .hero { background: linear-gradient(var(--ink-dark), var(--ink) 70%, #33466a); padding: clamp(28px, 5vw, 60px) 0 clamp(36px, 6vw, 68px); }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 48px); align-items: center; }
+    .kicker { display: inline-block; margin-bottom: 14px; padding: 3px 10px; background: var(--out); color: var(--grass-light); border: 2px solid var(--grass-dark); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
+    h1 { font-size: clamp(2.6rem, 1.4rem + 6.4vw, 5rem); letter-spacing: 0.02em; text-transform: uppercase; color: var(--lamp); text-shadow: 4px 4px 0 var(--out), 8px 8px 0 rgba(0, 0, 0, 0.35); overflow-wrap: anywhere; }
+    .pitch { margin: 18px 0 26px; font-size: clamp(1rem, 0.95rem + 0.35vw, 1.15rem); max-width: 34em; }
+    .play { display: inline-flex; align-items: center; gap: 14px; padding: 16px 26px; background: var(--lamp); color: var(--out); border: 4px solid var(--out); box-shadow: inset 4px 4px 0 var(--lamp-light), inset -4px -4px 0 #c9781c, 6px 6px 0 var(--out); font: 700 clamp(1.05rem, 0.95rem + 0.6vw, 1.3rem)/1.2 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; text-decoration: none; transition: transform 0.08s steps(2), box-shadow 0.08s steps(2); }
+    .play:hover { color: var(--out); background: #ffc266; }
+    .play:active { transform: translate(4px, 4px); box-shadow: inset 4px 4px 0 var(--lamp-light), inset -4px -4px 0 #c9781c, 2px 2px 0 var(--out); }
+    .play:focus-visible { outline: 4px solid #fff8e6; outline-offset: 5px; }
+    .play .tri { width: 0; height: 0; border-style: solid; border-width: 10px 0 10px 16px; border-color: transparent transparent transparent var(--out); }
+    .fine { margin-top: 20px; font-size: 0.88rem; color: var(--text-dim); max-width: 36em; }
+    .screen { margin: 0; border: 4px solid var(--out); box-shadow: 0 0 0 4px var(--ink-light), 0 0 0 8px var(--out), 14px 14px 0 rgba(0, 0, 0, 0.4); background: var(--out); }
+    .screen img { width: 100%; aspect-ratio: 1115 / 630; object-fit: cover; }
+    .screen figcaption { padding: 7px 10px; font-size: 0.78rem; color: var(--text-dim); background: var(--out); }
+
+    /* ---- the road between the hero and the page: kerb, asphalt, dashed centre line */
+    .road { height: 44px; border-block: 4px solid var(--out); background:
+      linear-gradient(90deg, #e6d9b0 0 55%, transparent 55% 100%) 0 50% / 48px 4px repeat-x,
+      linear-gradient(#85898f 0 6px, var(--asphalt) 6px 30px, #85898f 30px 36px); }
+    .grass { height: 16px; background:
+      linear-gradient(90deg, var(--grass-light) 0 25%, transparent 25% 100%) 0 0 / 16px 4px repeat-x,
+      linear-gradient(90deg, transparent 0 50%, var(--grass-dark) 50% 75%, transparent 75% 100%) 0 8px / 16px 4px repeat-x,
+      var(--grass); border-bottom: 4px solid var(--out); }
+
+    section { padding: clamp(40px, 6vw, 68px) 0 0; }
+    section > .wrap > h2 { margin-bottom: 8px; }
+    .lead { color: var(--text-dim); max-width: 46em; margin-bottom: 26px; }
+
+    /* ---- gallery */
+    .gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px; }
+    .gallery li { display: flex; }
+    .shot { display: flex; flex-direction: column; width: 100%; margin: 0; background: var(--out); border: 4px solid var(--out); box-shadow: 0 0 0 4px var(--ink-light), 6px 6px 0 4px rgba(0, 0, 0, 0.45); }
+    .shot a { display: block; }
+    .shot img { width: 100%; aspect-ratio: 16 / 9; }
+    .shot figcaption { flex: 1; padding: 8px 10px 9px; font-size: 0.84rem; color: var(--text); background: var(--ink-dark); border-top: 4px solid var(--out); }
+    dialog.viewer { padding: 0; border: 4px solid var(--out); background: var(--out); color: var(--text); max-width: min(96vw, 1920px); box-shadow: 0 0 0 4px var(--ink-light); }
+    dialog.viewer::backdrop { background: rgba(10, 16, 56, 0.86); }
+    dialog.viewer img { width: min(96vw - 8px, 1920px); max-height: calc(96vh - 70px); object-fit: contain; image-rendering: pixelated; }
+    dialog.viewer .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; font-size: 0.88rem; }
+    dialog.viewer button { font: 700 0.88rem var(--mono); text-transform: uppercase; background: var(--lamp); color: var(--out); border: 3px solid var(--out); box-shadow: inset 2px 2px 0 var(--lamp-light); padding: 5px 12px; cursor: pointer; }
+
+    /* ---- features */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 22px; }
+    .cards .panel { display: flex; flex-direction: column; gap: 10px; }
+    .cards h3 { color: var(--lamp-light); display: flex; align-items: center; gap: 10px; }
+    .cards h3::before { content: ""; flex: none; width: 12px; height: 12px; background: var(--dot, var(--grass-light)); border: 2px solid var(--out); box-shadow: 2px 2px 0 var(--out); }
+    .cards p { color: var(--text); font-size: 0.95rem; }
+
+    /* ---- controls */
+    .tablewrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    caption { text-align: left; padding-bottom: 10px; font-size: 0.88rem; color: #4d412a; }
+    th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 2px solid var(--paper-dark); }
+    thead th { color: #5a3d14; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.82rem; border-bottom: 4px solid var(--wood); }
+    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+    tbody th { font-weight: 700; }
+    kbd { display: inline-block; font: 700 0.85em var(--mono); background: var(--paper-light); color: #2a2418; border: 2px solid #2a2418; box-shadow: 2px 2px 0 #2a2418; padding: 0 6px; margin: 1px 2px 3px 0; white-space: nowrap; }
+    .notes { margin-top: 18px; font-size: 0.9rem; color: #3a3020; }
+
+    /* ---- status and making-of */
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 22px; }
+    .tag { display: inline-block; padding: 2px 10px; background: var(--brick); color: #fff8e6; border: 2px solid var(--out); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .panel ul { margin: 0; padding-left: 1.2em; }
+    .panel li { margin-bottom: 0.45em; }
+    .panel li::marker { content: "\25AA\00A0"; color: var(--lamp); }
+    .panel h3 + p, .panel h3 + ul, .tag + h3 { margin-top: 12px; }
+
+    .again { text-align: center; padding-block: clamp(44px, 7vw, 76px); }
+    .again p { color: var(--text-dim); margin-top: 18px; font-size: 0.9rem; }
+    footer { background: var(--ink-dark); border-top: 4px solid var(--out); padding: 22px 0 30px; font-size: 0.9rem; color: var(--text-dim); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; }
+    footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+
+    @media (max-width: 800px) {
+      .hero .wrap { grid-template-columns: 1fr; }
+      .screen { order: -1; margin-right: 14px; }
+      .top nav a.wide { display: none; }
+    }
+    @media (max-width: 640px) {
+      table { min-width: 600px; }
+      .tablewrap { padding-bottom: 8px; }
+    }
+    @media (max-width: 420px) {
+      body { font-size: 15px; }
+      .panel { padding: 18px 16px 20px; }
+      .play { padding: 14px 18px; gap: 10px; width: 100%; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .play { transition: none; }
+      .play:active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="icons/icon-192.png" alt="" width="32" height="32">Schulweg</a>
+      <nav aria-label="Page">
+        <a class="wide" href="#gallery">Gallery</a>
+        <a class="wide" href="#game">The game</a>
+        <a class="wide" href="#controls">Controls</a>
+        <a class="wide" href="#status">Status</a>
+        <a href="play.html">Play</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <div>
+          <span class="kicker">Browser game prototype</span>
+          <h1>Schulweg</h1>
+          <p class="pitch">A retro top-down game about the way to school. You walk, ride and sneak through a small German town, and you had better not be late.</p>
+          <a class="play" href="play.html"><span class="tri" aria-hidden="true"></span>Play in your browser</a>
+          <p class="fine">Free, nothing to install. Game text in German or English. Works with keyboard, gamepad or touch. On a phone, hold it sideways.</p>
+        </div>
+        <figure class="screen">
+          <img src="landing/title.webp" width="1115" height="630" alt="Title picture of the game: three kids race along a cobbled street in autumn towards the school with its bell tower. One rides a skateboard, one a red bike, one runs beside a dog. A tram waits in the background.">
+          <figcaption>The title picture from the game's menu.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="road" aria-hidden="true"></div>
+    <div class="grass" aria-hidden="true"></div>
+
+    <section id="gallery" aria-labelledby="h-gallery">
+      <div class="wrap">
+        <h2 id="h-gallery">Gallery</h2>
+        <p class="lead">Screenshots straight from the game. The whole town is pixel art drawn by code. Select a picture to see it full size.</p>
+        <ul class="gallery">
+          <li><figure class="shot"><a href="landing/card.webp"><img src="landing/card.webp" width="960" height="540" alt="A park seen from above: a pond, a river, round trees, and the ramps of the skatepark on the right. The kid stands on the grass."></a><figcaption>The park, between the pond and the skatepark</figcaption></figure></li>
+          <li><figure class="shot"><a href="landing/road.webp"><img src="landing/road.webp" width="960" height="540" loading="lazy" alt="A wide road with red cycle lanes. A red bus and a red car drive past while the kid waits on the pavement in front of two houses with hedges."></a><figcaption>Traffic on the main road</figcaption></figure></li>
+          <li><figure class="shot"><a href="landing/snow.webp"><img src="landing/snow.webp" width="960" height="540" loading="lazy" alt="Old town houses with red, green and blue roofs under falling snow. People walk along the cobbled lanes and a bike is parked by a wall."></a><figcaption>Snow in the old town</figcaption></figure></li>
+          <li><figure class="shot"><a href="landing/skatepark.webp"><img src="landing/skatepark.webp" width="960" height="540" loading="lazy" alt="A concrete skatepark with ramps, rails and benches, graffiti on the ground, fenced in and surrounded by grass and fir trees."></a><figcaption>The skatepark, which is bully turf</figcaption></figure></li>
+          <li><figure class="shot"><a href="landing/classroom.webp"><img src="landing/classroom.webp" width="960" height="540" loading="lazy" alt="Inside the school: a classroom with wooden desks above a corridor with blue lockers. A German hint tells the player to walk to the golden circle to start the lesson."></a><figcaption>Inside the school, just before a lesson</figcaption></figure></li>
+          <li><figure class="shot"><a href="landing/rain-night.webp"><img src="landing/rain-night.webp" width="960" height="540" loading="lazy" alt="The old town at night in the rain. The roofs are dark blue, and warm light from lamps and windows falls on the wet cobbles."></a><figcaption>A rainy night in the old town</figcaption></figure></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="game" aria-labelledby="h-game">
+      <div class="wrap">
+        <h2 id="h-game">What you can do</h2>
+        <p class="lead">One day in the game is one school year. It runs from waking up at home to the report card in the evening. All of this is built and playable:</p>
+        <div class="cards">
+          <div class="panel" style="--dot: var(--grass-light)">
+            <h3>Get to school</h3>
+            <p>Walk and sprint, or ride a bike, a skateboard, inline skates or a scooter. Asphalt, cobbles, grass and puddles change your speed and grip. The bell rings at 08:00.</p>
+          </div>
+          <div class="panel" style="--dot: var(--brick)">
+            <h3>Slip past the bullies</h3>
+            <p>The skatepark and the back of the schoolyard are bully turf. They spot you, chase you, search and give up. Hide in a hedge, a dumpster or a phone booth. If they catch you, you lose a euro and start again at home.</p>
+          </div>
+          <div class="panel" style="--dot: var(--lamp)">
+            <h3>Go to class</h3>
+            <p>Lessons are minigames with real third-grade content from a German school: maths, German, English, science, music, art, sport and geography. You get grades, and a report card at the end of the day.</p>
+          </div>
+          <div class="panel" style="--dot: var(--wood-light)">
+            <h3>Slingshot, stick and karate</h3>
+            <p>The slingshot and the two sticks knock over cans and crates and distract bullies. In the dojo you train for karate belts in a timing game. Nobody in this game gets hurt: people and animals only stumble or run off.</p>
+          </div>
+          <div class="panel" style="--dot: #5b9bd5">
+            <h3>Errands and pocket money</h3>
+            <p>Deliver a parcel, fetch eggs for grandma, find a stolen bike, run a newspaper route, do chores. Spend the money in shops on vehicles, hats and snacks, and collect stickers along the way.</p>
+          </div>
+          <div class="panel" style="--dot: #a6d66e">
+            <h3>Play together</h3>
+            <p>Two players can share one screen and one keyboard, or use gamepads. Pick from three kids: Frieda, Jannik and Mattis. The town has rain, fog, snow, and a day that turns into night.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="controls" aria-labelledby="h-controls">
+      <div class="wrap">
+        <h2 id="h-controls">Controls</h2>
+        <p class="lead">Touch buttons show up on touch devices and hide when you use a key or the mouse.</p>
+        <div class="panel paper">
+          <div class="tablewrap" tabindex="0" role="region" aria-label="Controls table, scrolls sideways on small screens">
+            <table>
+              <caption>Player one. The full table, with the keys for a second player, is in the README on GitHub.</caption>
+              <thead>
+                <tr><th scope="col">Action</th><th scope="col">Keyboard and mouse</th><th scope="col">Touch</th><th scope="col">Gamepad</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Move</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</td><td>Joystick, left half of the screen</td><td>Left stick or d-pad</td></tr>
+                <tr><th scope="row">Sprint</th><td><kbd>Shift</kbd></td><td>Double-chevron button</td><td>B</td></tr>
+                <tr><th scope="row">Jump, bike bell, ollie</th><td><kbd>Space</kbd></td><td>Big button</td><td>A</td></tr>
+                <tr><th scope="row">Interact, get on or off a ride</th><td><kbd>F</kbd></td><td>Circle button</td><td>Y</td></tr>
+                <tr><th scope="row">Use a tool</th><td>Left click, aim with the mouse</td><td>Tool button, drag to aim</td><td>RT, aim with the right stick</td></tr>
+                <tr><th scope="row">Switch tool</th><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Small triangle button</td><td>LB and RB</td></tr>
+                <tr><th scope="row">Block, or roll while walking</th><td><kbd>R</kbd></td><td>Shield button</td><td>X</td></tr>
+                <tr><th scope="row">Kiai shout</th><td><kbd>V</kbd></td><td>Burst button</td><td>Right-stick click</td></tr>
+                <tr><th scope="row">Map</th><td><kbd>M</kbd></td><td>Map button</td><td>Back</td></tr>
+                <tr><th scope="row">Pause</th><td><kbd>Esc</kbd></td><td>Pause button, top right</td><td>Start</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="notes">The menu lets you switch between Deutsch and English and between three quality levels. Signs in the town stay German.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="status" aria-labelledby="h-status">
+      <div class="wrap">
+        <h2 id="h-status">Status and making of</h2>
+        <p class="lead">What is finished, what is not, and how the game was built.</p>
+        <div class="two">
+          <div class="panel">
+            <span class="tag">Prototype</span>
+            <h3>An honest status</h3>
+            <ul>
+              <li>84 of the 85 planned stories are built. The last one, co-op for three players, is on hold.</li>
+              <li>Nobody has measured the frame rate on a real phone yet. Only desktop numbers exist, so how well it runs on phones is unknown.</li>
+              <li>A few quiz facts and school questions were written from memory and still need a check by a human.</li>
+              <li>The town has no traffic lights, zebra crossings or bus stops yet.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>How it was made</h3>
+            <p>Schulweg started as a throwaway prototype. After that it was planned with the BMad method (a spec, an architecture, epics and stories) and built by AI coding agents, one story at a time, with a person playtesting and deciding.</p>
+            <p>It runs on Phaser 3 with plain JavaScript modules and no build step. The world art is drawn by code. The title picture was made with ChatGPT.</p>
+            <p>The game has no ads, no purchases, no chat and collects no data. "grand-theft-study" is only the working title of the repository.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="again">
+      <div class="wrap">
+        <a class="play" href="play.html"><span class="tri" aria-hidden="true"></span>Play in your browser</a>
+        <p>After the first visit the game also works offline.</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="grass" aria-hidden="true" style="border-top: 4px solid var(--out)"></div>
+  <footer>
+    <div class="wrap">
+      <span>Schulweg, a game prototype by Johannes Rabauer</span>
+      <ul>
+        <li><a href="https://github.com/JohannesRabauer/grand-theft-study">Source on GitHub</a></li>
+        <li><a href="https://rabauer.dev">rabauer.dev</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <dialog class="viewer" aria-label="Screenshot">
+    <img alt="">
+    <div class="bar"><span></span><button type="button">Close</button></div>
+  </dialog>
+  <script>
+    // Gallery: open a screenshot in a dialog. Without this script the links open the image itself.
+    (function () {
+      var dlg = document.querySelector('dialog.viewer');
+      if (!dlg || !dlg.showModal) return;
+      var img = dlg.querySelector('img'), cap = dlg.querySelector('span');
+      document.querySelectorAll('.shot a').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+          var thumb = a.querySelector('img');
+          e.preventDefault();
+          img.src = a.getAttribute('href');
+          img.alt = thumb.alt;
+          cap.textContent = a.parentNode.querySelector('figcaption').textContent;
+          dlg.showModal();
+        });
+      });
+      dlg.querySelector('button').addEventListener('click', function () { dlg.close(); });
+      dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    })();
+  </script>
+</body>
+</html>
