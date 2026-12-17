@@ -89,7 +89,7 @@ async function captureTier(tier) {
     await send('Runtime.enable');
     await send('Page.enable');
     await send('Page.addScriptToEvaluateOnNewDocument', { source: SEED_SCRIPT });
-    await send('Page.navigate', { url: `${base}/index.html?debug&q=${tier}${arg('renderer', '') ? `&renderer=${arg('renderer')}` : ''}` });
+    await send('Page.navigate', { url: `${base}/play.html?debug&q=${tier}${arg('renderer', '') ? `&renderer=${arg('renderer')}` : ''}` });
     let ready = false;
     for (let i = 0; i < 100 && !ready; i++) {
       await sleep(300);

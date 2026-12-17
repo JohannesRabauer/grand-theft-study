@@ -3,7 +3,7 @@
   "short_name": "Schulweg",
   "description": "Komm bloß nicht zu spät zur Schule! A cartoon school-run game for kids.",
   "lang": "de",
-  "start_url": "./index.html",
+  "start_url": "./play.html",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

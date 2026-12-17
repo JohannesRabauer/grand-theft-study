@@ -50,7 +50,7 @@ try {
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Page.addScriptToEvaluateOnNewDocument', { source: SEED });
-  await send('Page.navigate', { url: `${base}/index.html?debug&q=${tier}${renderer ? `&renderer=${renderer}` : ''}` });
+  await send('Page.navigate', { url: `${base}/play.html?debug&q=${tier}${renderer ? `&renderer=${renderer}` : ''}` });
   let ready = false;
   for (let i = 0; i < 100 && !ready; i++) {
     await sleep(300);

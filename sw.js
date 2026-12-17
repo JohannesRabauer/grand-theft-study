@@ -1,9 +1,9 @@
 // Service worker (story 14.1): offline play after the first visit. Network first, so a normal online visit always gets the newest files (no
 // stale half-updated game); every successful answer is kept in the cache, and when the network is gone the cached copy is served. The page
-// itself falls back to index.html. Phaser comes from a CDN and is cached the same way. The cache name is replaced with the commit by the
+// itself falls back to play.html (the game; index.html is the landing page). Phaser comes from a CDN and is cached the same way. The cache name is replaced with the commit by the
 // Pages workflow, so a new version drops the old cache.
 const CACHE = 'schulweg-dev';
-const SHELL = ['./', 'index.html', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'assets/art/title-screen.jpg'];
+const SHELL = ['./', 'play.html', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'assets/art/title-screen.jpg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
@@ -23,6 +23,6 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
       }
       return res;
-    }).catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())))
+    }).catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('play.html') : Response.error())))
   );
 });

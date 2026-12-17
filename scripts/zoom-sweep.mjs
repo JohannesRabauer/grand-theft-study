@@ -37,7 +37,7 @@ try {
     return r.result.result.value;
   };
   await send('Runtime.enable');
-  await send('Page.navigate', { url: `${base}/index.html?debug&q=${tier}` });
+  await send('Page.navigate', { url: `${base}/play.html?debug&q=${tier}` });
   let ready = false;
   for (let i = 0; i < 100 && !ready; i++) {
     await sleep(300);

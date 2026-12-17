@@ -40,7 +40,7 @@ jobs:
       - name: Stage the game (only what the browser loads)
         run: |
           mkdir _site
-          cp index.html main.js sw.js manifest.webmanifest _site/
+          cp play.html main.js sw.js manifest.webmanifest _site/
           cp -r icons assets _site/
           sed -i "s/schulweg-dev/schulweg-${GITHUB_SHA::7}/" _site/sw.js
           for d in ai camera characters cutscene data defense entities grading i18n learning minigames missions particles physics render scenes services state tools ui vehicles; do cp -r "$d" _site/; done

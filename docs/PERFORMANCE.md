@@ -10,7 +10,7 @@ below the budget.** The remaining risk is rendering on the phone GPU, which was 
 
 ## How it was measured
 
-`index.html?bench` loads `scripts/bench.js` (see the README for the flag list). The game loop is put to sleep and
+`play.html?bench` loads `scripts/bench.js` (see the README for the flag list). The game loop is put to sleep and
 `game.scene.update` is called by hand 1200 times at a fixed 60 Hz delta (120 untimed warm-up steps first). That runs every
 scene's update, the Matter step, particles and tweens, but no drawing. Intents are written into `ctx.input.intent`
 and the real gameplay code does the rest. Tiers are switched through `ctx.quality.set`. Inside `?bench` a tier switch changes the caps only and never reloads the page, so the render size stays that of the tier the page was loaded with (use `?q=low` to measure Low at 480x270).
@@ -40,7 +40,7 @@ handlers kill the exact browser process tree by PID and delete the profile, on s
 `taskkill /T`.) Only a hard kill of node itself (Task Manager, `Stop-Process`) cannot be caught; find such leftovers by the profile
 folder name only, e.g. `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ? { $_.CommandLine -match 'user-data-dir=S*\(bench|sweep)-' }`.
 
-Or open `http://localhost:8080/index.html?bench` in any browser and call `await SCHULWEG_BENCH.runAll()` in the console;
+Or open `http://localhost:8080/play.html?bench` in any browser and call `await SCHULWEG_BENCH.runAll()` in the console;
 the table also shows on the page. (Numbers from a hidden or throttled tab are fine for this CPU measure but noisy; the
 built-in preview pane of the tooling runs the game at about 2 FPS, which is why real FPS could not be read there.)
 
@@ -201,7 +201,7 @@ Needs: the PC and the phone on the same Wi-Fi.
 
 1. On the PC, in PowerShell: `cd C:\docs\projekte\grand-theft-study`, then `npx serve .` (or `python -m http.server 8080`). Allow the firewall prompt for private networks.
 2. Find the PC's address: `ipconfig`, line "IPv4 Address" of the Wi-Fi adapter, e.g. `192.168.1.23`.
-3. On the phone open `http://192.168.1.23:3000/index.html?debug&q=medium` (use 8080 for the Python server). Rotate to landscape. `?debug` shows the FPS counter, quality tier and the pool counters (particles, props, bullies, walls) under it. Physics outlines are drawn too; they cost some FPS, so for the final number also run once without `debug` and read the FPS counter that always shows at the top left.
+3. On the phone open `http://192.168.1.23:3000/play.html?debug&q=medium` (use 8080 for the Python server). Rotate to landscape. `?debug` shows the FPS counter, quality tier and the pool counters (particles, props, bullies, walls) under it. Physics outlines are drawn too; they cost some FPS, so for the final number also run once without `debug` and read the FPS counter that always shows at the top left.
 4. Play through the commute for 2 minutes: bike from home to school (sprint along the road), then walk into the skatepark, let the bullies chase you for a minute (level 2 brings a bike bully), hide, get caught once. Turn rain on with T if a keyboard is attached (or use the quality menu without rain; rain is the heavy case), and shoot a few pebbles.
 5. Reading the FPS counter: 60 = target met. 50 to 59 = occasional drops, note where. Below 45 for more than a few seconds = failed; switch to `q=low` and repeat. The counter updates 4 times a second and shows Phaser's smoothed value; also note any visible stutter even when the number looks fine.
 6. Switch quality in the pause menu (Esc / pause button): Low, Medium, High; or reload with `?q=low|medium|high`. Under Qualität the same menu has the Effekte row (Voll, Weniger, Aus; story 16.15, also in the parent settings): it applies at once, keeps the render size, and is the quick fix before dropping a tier: Weniger removes bloom, the rain veil, reflections, shimmer, god rays and glints and trims particles and lights, Aus is the Low look at the tier's resolution. If a tier is below 50 FPS, try Weniger, then Aus, then the next tier down, and report which of them reached 60. Report back, per tier: phone model and browser, the lowest and typical FPS in (a) walking, (b) bike at top speed, (c) the level-2 chase and (d) chase in rain, plus the live counts from the debug overlay at the worst moment.

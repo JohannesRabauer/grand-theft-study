@@ -162,7 +162,7 @@ node scripts/bench-cdp.mjs --url http://localhost:8080          # CPU cost per u
 node scripts/bench-cdp.mjs --url http://localhost:8080 --smoke  # scripted whole-game smoke test
 ```
 
-`index.html?bench` loads `scripts/bench.js` and `window.SCHULWEG_BENCH` (`runAll()`, `live()`, `smoke()`); details in docs/PERFORMANCE.md. How to run and extend the checks and smoke scenarios: docs/TESTING.md.
+`play.html?bench` loads `scripts/bench.js` and `window.SCHULWEG_BENCH` (`runAll()`, `live()`, `smoke()`); details in docs/PERFORMANCE.md. How to run and extend the checks and smoke scenarios: docs/TESTING.md.
 
 ## Movement and surfaces
 
@@ -396,7 +396,7 @@ Learning content schema beyond `choice` and `typed` (all validated by `scripts/c
 
 | Path | Purpose |
 | --- | --- |
-| `index.html`, `main.js` | Entry point, Phaser config (960x540, or 480x270 on Low; pixel art, Matter with zero gravity) |
+| `play.html`, `main.js` | Game entry page, Phaser config (960x540, or 480x270 on Low; pixel art, Matter with zero gravity) |
 | `scenes/` | Boot (load + 1x procedural textures), `HiResArt.js` (2x textures, the `Pen`), `EnvDraw.js` (shared canvas helpers: `rng`, `mix`, `shade`, `rgbOf`), `EnvArt.js`, `GroundArt.js`, `BuildingArt.js`, `StreetArt.js`, `InteriorArt.js`, `VegArt.js` (ground, buildings, street, interiors and trees drawn once at map load), `ToolArt.js` (stick, frisbee, kite, heart), Menu, Game (owns `ctx`), UI (overlay HUD) |
 | `entities/` | `Parking.js` (racks, locks, padlocks), `BikeTheft.js` (borrowed bikes and hideouts), `Garage.js`, Player, `players.js` (`ctx.players`, `ctx.forEachPlayer`, `ctx.nearestPlayer(x, y)`, `ctx.alivePlayers()`, the deprecated `ctx.player` alias for `players[0]`), caught/respawn flow (`Caught.js`), bikes (+ skid, smoke, bell effects), skateboards (`Skateboards.js`: lying boards, mounting, ollie / manual effects), skates (`Skates.js`) bus grabs (`GrabTargets.js`) and bus hits (`Traffic.js`), `pools.js` (pool registry, fade pool), `Prop.js`, `Flag.js`, `Bully.js`, `Npc.js` (pedestrians and dogs), `SpeechBubbles.js` |
 | `vehicles/` | `Ownership.js` (owned vehicles, unlock events), `theftLogic.js` (pure parking and borrowing rules), `MovementController.js`: drives any actor from a profile in `data/vehicles.json`; `skateLogic.js`: pure ollie / manual / grind state machine; `TrickSystem.js` + `trickCore.js` + `trickArt.js`: grinds, stairs, ramps and the Style combo; `grabLogic.js` and `routeLogic.js`: pure bus grab model and looping routes; `trafficLogic.js`: pure traffic hit geometry, launch, tumble timers and coin spill |

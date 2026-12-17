@@ -1,6 +1,6 @@
 // Offline play (story 14.1): the manifest and the icons, the page links, and the service worker's behaviour run inside a fake worker scope:
 // install caches the shell, online requests are answered from the network and kept, offline requests come from the cache, the page itself falls
-// back to index.html, only GET is handled, old caches are dropped on activate.
+// back to play.html, only GET is handled, old caches are dropped on activate.
 // Run: node scripts/check-pwa.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -8,7 +8,7 @@ import vm from 'node:vm';
 
 const text = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const manifest = JSON.parse(text('manifest.webmanifest'));
-const html = text('index.html');
+const html = text('play.html'); // the game page; index.html is the landing page
 
 // ---- manifest, icons, page
 assert.ok(manifest.name && manifest.short_name && manifest.start_url && manifest.scope, 'names and start');
@@ -25,7 +25,7 @@ assert.match(html, /rel="manifest" href="manifest.webmanifest"/);
 assert.match(html, /theme-color/);
 assert.match(text('main.js'), /serviceWorker\.register\('sw\.js'\)/, 'the page registers the worker');
 assert.match(text('main.js'), /has\('bench'\)/, 'but not in the scripted runs');
-for (const f of ['index.html', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png']) assert.ok(text('sw.js').includes(f), `${f} is in the shell`);
+for (const f of ['play.html', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png']) assert.ok(text('sw.js').includes(f), `${f} is in the shell`);
 assert.match(text('.github/workflows/pages.yml'), /sw\.js/, 'the Pages workflow publishes the worker');
 
 // ---- the worker in a fake scope
@@ -46,14 +46,14 @@ const scope = {
 vm.runInNewContext(text('sw.js'), scope);
 const run = async (type, extra = {}) => { let p; listeners[type]({ ...extra, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
 await run('install');
-assert.ok(store.get('schulweg-dev').has('index.html'), 'install caches the shell');
+assert.ok(store.get('schulweg-dev').has('play.html'), 'install caches the shell');
 await run('fetch', { request: { method: 'GET', url: 'https://x.test/data/a.json', mode: 'cors' } }).then(r => assert.equal(r.body, 'net:https://x.test/data/a.json', 'online: from the network'));
 await new Promise(r => setTimeout(r, 5));
 assert.ok(store.get('schulweg-dev').has('https://x.test/data/a.json'), 'and kept for later');
 online = false;
 assert.equal((await run('fetch', { request: { method: 'GET', url: 'https://x.test/data/a.json', mode: 'cors' } })).body, 'net:https://x.test/data/a.json', 'offline: the cached copy');
 assert.deepEqual(await run('fetch', { request: { method: 'GET', url: 'https://x.test/never-seen.js', mode: 'cors' } }), { error: true }, 'offline and never seen: an error, not a hang');
-assert.equal((await run('fetch', { request: { method: 'GET', url: 'https://x.test/other/', mode: 'navigate' } })).body, 'shell:index.html', 'a page offline falls back to index.html');
+assert.equal((await run('fetch', { request: { method: 'GET', url: 'https://x.test/other/', mode: 'navigate' } })).body, 'shell:play.html', 'a page offline falls back to play.html');
 let handled = false;
 listeners.fetch({ request: { method: 'POST', url: 'https://x.test/p' }, respondWith: () => { handled = true; } });
 assert.ok(!handled, 'only GET is handled');

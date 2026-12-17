@@ -1,5 +1,5 @@
 // Benchmark and integration smoke test (story 1.11). Loaded by main.js only with `?bench`:
-//   index.html?bench            -> installs window.SCHULWEG_BENCH and a small control panel
+//   play.html?bench            -> installs window.SCHULWEG_BENCH and a small control panel
 //   SCHULWEG_BENCH.runAll({ tiers, scenarios, steps })  -> table of ms per update (logic + physics, no rendering)
 //   SCHULWEG_BENCH.smoke()      -> scripted whole-game run with assertions
 // The game loop is put to sleep and the scenes are stepped by hand with a fixed 60 Hz delta

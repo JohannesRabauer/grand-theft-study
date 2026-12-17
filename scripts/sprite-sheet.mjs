@@ -48,7 +48,7 @@ try {
   const evalJs = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 600000 }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 1200)); return r.result.result.value; };
   await send('Runtime.enable'); await send('Page.enable');
   await send('Page.addScriptToEvaluateOnNewDocument', { source: SEED });
-  await send('Page.navigate', { url: `${base}/index.html?debug&q=medium` });
+  await send('Page.navigate', { url: `${base}/play.html?debug&q=medium` });
   let ready = false;
   for (let i = 0; i < 100 && !ready; i++) { await sleep(300); try { ready = await evalJs('!!window.SCHULWEG_GAME && !!window.SCHULWEG_GAME.registry.get("app")'); } catch { /* loading */ } }
   if (!ready) throw new Error('game did not start');

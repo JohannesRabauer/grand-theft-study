@@ -54,7 +54,7 @@ Serve the project (`python -m http.server 8080` or `npx serve .`), then:
 node scripts/bench-cdp.mjs --url http://localhost:8080 --smoke   # JSON with pass, total, failed, checks
 ```
 
-or open `index.html?bench` and `await SCHULWEG_BENCH.smoke()` in the console. The run plays one scripted session; every step
+or open `play.html?bench` and `await SCHULWEG_BENCH.smoke()` in the console. The run plays one scripted session; every step
 asserts game state, and any console error, warning or exception fails it. The headless browser is cleaned up automatically
 (see docs/PERFORMANCE.md).
 

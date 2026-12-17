@@ -1,4 +1,4 @@
-// Whole-game smoke test, run with `index.html?bench` then `await SCHULWEG_BENCH.smoke()`
+// Whole-game smoke test, run with `play.html?bench` then `await SCHULWEG_BENCH.smoke()`
 // (or `node scripts/bench-cdp.mjs --smoke`). Starts from the menu and plays a scripted session by
 // stepping the game by hand: bike ride home -> school, skatepark turf, chase, hide and escape,
 // getting caught and respawning, slingshot, weather, language, quality, pause, back to menu and a
