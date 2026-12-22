@@ -18,6 +18,7 @@ import { ToastModule } from './ToastModule.js';
 import { StyleModule } from './StyleModule.js';
 import { DefenseModule } from './DefenseModule.js';
 import { ProgressModule } from './ProgressModule.js';
+import { BannerModule } from './BannerModule.js';
 
 // Module id -> class. Later stories add a line here and an entry in data/hud.json; UIScene stays untouched.
 export const HUD_REGISTRY = {
@@ -39,7 +40,8 @@ export const HUD_REGISTRY = {
   toast: ToastModule,
   style: StyleModule,
   defense: DefenseModule,
-  progress: ProgressModule
+  progress: ProgressModule,
+  banner: BannerModule
 };
 
 // Builds the modules of `mode` and returns them as a Map id -> module (insertion order = creation order).

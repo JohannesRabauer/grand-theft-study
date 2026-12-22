@@ -1,5 +1,5 @@
 import { uiText } from '../../ui/uiKit.js';
-import { FallingBlocks, blockY, laneX, moveLane } from '../matheCore.js';
+import { FallingBlocks, blockY, laneX, stepCatcher } from '../matheCore.js';
 
 const LANE_COLORS = [0xff7a59, 0x4dabf7, 0x8ce99a, 0xffd43b];
 const BOARD_H = 64;
@@ -9,10 +9,13 @@ const MARK = { good: 0x6fd08a, soft: 0xffb347 };
 const CHALK = '#f5f5e8';
 
 // One player's falling-block playfield in a bright classroom: a chalkboard with the equation on top, answer blocks
-// falling in lanes towards the ground line and a catcher on the floor that the player moves with the cursor. The
-// model (fall progress, catching) is FallingBlocks in matheCore.js; this class draws it and reports taps.
-//   onResult(result)   a block was taken: { lane, ok }  (keys, number keys, tap)
-// The minigame calls show(), update(dt) per frame (returns 'landed' when nothing was caught) and reveal().
+// falling in lanes towards the ground line and a catcher on the floor. The blocks are judged where they land: the
+// catcher has to stand in the lane of the right block. It starts beside the lanes; left / right, a number key, the
+// mouse or a tap move it, confirm (or a tap on a lane) lets the blocks drop fast. The model (fall progress, landing) is
+// FallingBlocks in matheCore.js; this class draws it.
+//   onResult(result)   the blocks landed on the catcher: { lane, ok }
+//   onDrop()           the player let the blocks drop (a sound)
+// The minigame calls show(), update(dt) per frame (returns 'landed' when the catcher was not under any lane) and reveal().
 export class BlockField {
   constructor(scene, ctx, rect, { depth = 14 } = {}) {
     this.scene = scene;
@@ -21,11 +24,12 @@ export class BlockField {
     this.depth = depth;
     this.fall = new FallingBlocks();
     this.onResult = null;
+    this.onDrop = null;
     this.q = null;
     this.view = null;
     this.set = null;
     this.meta = null;
-    this.lane = 0;
+    this.lane = -1;
     this.locked = true;
     this.hintsUsed = 0;
     this.fb = null;
@@ -97,14 +101,13 @@ export class BlockField {
     this.timeout = false;
     this.hintsUsed = 0;
     this.locked = false;
-    this.lane = Math.floor((this.count - 1) / 2);
+    this.lane = -1;
     this.fall.start(fallMs, this.count, set.correct);
     this.setVisible(true);
     const laneW = rect.w / this.count;
     this.blockW = Math.min(44, laneW - 6);
-    this.lanes.clear();
-    for (let i = 0; i < this.count; i += 2) this.lanes.fillStyle(0xe9dcb6, 0.7).fillRect(rect.x + i * laneW, this.playTop - 8, laneW, this.groundY - this.playTop + 8);
-    this.catcher.setSize(laneW - 10, 12);
+    this.paintLanes();
+    this.catcher.setSize(laneW - 10, 12).setAlpha(0.45);
     this.blocks.forEach((b, i) => {
       const on = i < this.count;
       b.box.setVisible(on).setAlpha(1);
@@ -117,18 +120,47 @@ export class BlockField {
     this.render();
   }
 
+  // The lane stripes, with the catcher's lane lit.
+  paintLanes() {
+    const { rect } = this;
+    const laneW = rect.w / this.count;
+    this.lanes.clear();
+    for (let i = 0; i < this.count; i++) {
+      if (i === this.lane) this.lanes.fillStyle(0xffe14d, 0.3).fillRect(rect.x + i * laneW, this.playTop - 8, laneW, this.groundY - this.playTop + 8);
+      else if (i % 2 === 0) this.lanes.fillStyle(0xe9dcb6, 0.7).fillRect(rect.x + i * laneW, this.playTop - 8, laneW, this.groundY - this.playTop + 8);
+    }
+  }
+
   place() {
     const { rect } = this;
     const y = blockY(this.fall.progress, this.playTop + BLOCK_H / 2, this.groundY - BLOCK_H / 2);
     for (let i = 0; i < this.count; i++) this.blocks[i].box.setPosition(laneX(rect.x, rect.w, i, this.count), y);
-    this.catcher.setX(laneX(rect.x, rect.w, this.lane, this.count));
+    this.catcher.setX(this.lane < 0 ? rect.x + rect.w / 2 : laneX(rect.x, rect.w, this.lane, this.count));
+  }
+
+  // Puts the catcher under `lane`.
+  setLane(lane) {
+    if (this.locked || lane === this.lane || lane < 0 || lane >= this.count) return;
+    this.lane = lane;
+    this.catcher.setAlpha(1);
+    this.paintLanes();
+    this.place();
+  }
+
+  // Lets the blocks drop onto the catcher (it has to stand under a lane first).
+  drop() {
+    if (this.locked || this.lane < 0) return;
+    if (this.fall.drop()) this.onDrop?.();
   }
 
   update(dt) {
     if (this.locked) return null;
     const ended = this.fall.tick(dt);
     this.place();
-    return ended;
+    if (ended !== 'landed' || this.lane < 0) return ended;
+    this.locked = true;
+    this.onResult?.(this.fall.settle(this.lane));
+    return null;
   }
 
   blockCenter(lane) {
@@ -138,18 +170,8 @@ export class BlockField {
 
   pointerLane(localX, press) {
     if (this.locked) return;
-    const lane = Math.min(this.count - 1, Math.max(0, Math.floor((localX / this.rect.w) * this.count)));
-    this.lane = lane;
-    this.catcher.setX(laneX(this.rect.x, this.rect.w, lane, this.count));
-    if (press) this.grab(lane);
-  }
-
-  // Takes the block of `lane` if the round still runs; the minigame judges the result (onResult).
-  grab(lane) {
-    const result = this.fall.catchLane(lane);
-    if (!result) return;
-    this.locked = true;
-    this.onResult?.(result);
+    this.setLane(Math.min(this.count - 1, Math.max(0, Math.floor((localX / this.rect.w) * this.count))));
+    if (press) this.drop();
   }
 
   useHint() {
@@ -158,20 +180,14 @@ export class BlockField {
     this.render();
   }
 
-  // Cursor step from ChoiceCursor: dx moves the catcher, confirm takes the block above it, a number key takes that
-  // lane at once, down asks for a hint.
+  // Cursor step from ChoiceCursor: dx moves the catcher, a number key puts it under that lane, confirm lets the blocks
+  // drop, down asks for a hint.
   nav({ dx, dy, confirm, pick }) {
     if (this.locked) return;
-    if (pick > 0) {
-      if (pick <= this.count) { this.lane = pick - 1; this.grab(this.lane); }
-      return;
-    }
-    if (dx) {
-      this.lane = moveLane(this.lane, dx, this.count);
-      this.catcher.setX(laneX(this.rect.x, this.rect.w, this.lane, this.count));
-    }
+    if (pick > 0) this.setLane(pick - 1);
+    else if (dx) this.setLane(stepCatcher(this.lane, dx, this.count));
     if (dy > 0) this.useHint();
-    if (confirm) this.grab(this.lane);
+    if (confirm) this.drop();
   }
 
   // Marks the outcome: the right block turns green, a wrong pick amber, the others fade; the board shows the funny

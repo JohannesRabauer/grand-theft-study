@@ -10,7 +10,8 @@
 //   windowsFor(cfg, tier, bonus)          { perfect, good, linger } in ms, widened by the musicArtBonus perk
 //   judgeOffset(dt, windows)              'perfect' | 'good' | null for a press dt ms off the note
 //   new NoteTrack(schedule, lanes, win)   press(lane, now), sweep(now) (misses in .missed), range(now, ahead, behind)
-//   new Scorer(scoring, bonus)            hit(grade) -> points, miss(); combo, best, points
+//   new Scorer(scoring, bonus)            hit(grade) -> points, miss(), stray(every) -> true on every `every`-th empty
+//                                         press in a row; combo, best, points
 //   beatPhase(now, bpm), noteY(...), lanesFromNav(nav, lanes, out), accuracyOf(counts)
 
 export const TIERS = ['easy', 'medium', 'hard'];
@@ -166,6 +167,7 @@ export class Scorer {
     this.combo = 0;
     this.best = 0;
     this.points = 0;
+    this.strays = 0;
   }
 
   multiplier(combo = this.combo) {
@@ -173,6 +175,7 @@ export class Scorer {
   }
 
   hit(grade) {
+    this.strays = 0;
     this.combo++;
     this.best = Math.max(this.best, this.combo);
     const gained = Math.round(this.cfg[grade] * this.multiplier() * (1 + this.bonus));
@@ -181,6 +184,15 @@ export class Scorer {
   }
 
   miss() { this.combo = 0; }
+
+  // A press that met no note. One slip costs nothing; every `every`-th in a row (no hit between) is a small miss: true,
+  // and the combo is gone. every <= 0 turns this off.
+  stray(every) {
+    if (!(every > 0) || ++this.strays < every) return false;
+    this.strays = 0;
+    this.combo = 0;
+    return true;
+  }
 }
 
 // 0..1 within the current beat (0 = on the beat), for the metronome ring.
@@ -190,14 +202,16 @@ export const beatPhase = (now, bpm) => (now * bpm / 60000) % 1;
 export const noteY = (time, now, fallMs, topY, lineY) => lineY - ((time - now) / fallMs) * (lineY - topY);
 
 // Left, down, up, right and the number keys 1-4 are lanes 0-3. Writes this frame's pressed lanes into `out` (a reused
-// array) and returns how many.
+// array) and returns how many. A cursor that reports each direction's own fresh press (nav.left / right / up / down,
+// minigameCore.ChoiceCursor) is read per direction, so left and right in the same moment are two notes and never
+// cancel each other; else the step dx / dy is used.
 export function lanesFromNav(nav, lanes, out) {
   let n = 0;
   if (nav.pick >= 1 && nav.pick <= lanes) out[n++] = nav.pick - 1;
-  if (nav.dx < 0) out[n++] = 0;
-  if (nav.dy > 0) out[n++] = 1;
-  if (nav.dy < 0) out[n++] = 2;
-  if (nav.dx > 0) out[n++] = lanes - 1;
+  if (nav.left ?? nav.dx < 0) out[n++] = 0;
+  if (nav.down ?? nav.dy > 0) out[n++] = 1;
+  if (nav.up ?? nav.dy < 0) out[n++] = 2;
+  if (nav.right ?? nav.dx > 0) out[n++] = lanes - 1;
   return n;
 }
 

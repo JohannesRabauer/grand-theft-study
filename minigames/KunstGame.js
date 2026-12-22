@@ -1,13 +1,14 @@
 import { DuelMinigame } from './DuelMinigame.js';
 import { PixelEasel } from './ui/PixelEasel.js';
-import { PaintModel, adaptLevel, bandOf, generatePattern, memorizeMs, mulberry32, paletteFor, profileFor, scoreGrid } from './kunstCore.js';
+import { PaintModel, UNPAINTED, adaptLevel, bandOf, commonColor, generatePattern, memorizeMs, mulberry32, paletteFor, profileFor, scoreGrid } from './kunstCore.js';
 import { uiText } from '../ui/uiKit.js';
 
 const MIN_SKIP_MS = 500;
 
 // The Kunst minigame "Pixel-Muster merken" (story 4.6): a pixel pattern (4x4 up to 7x7, 2-5 colours by level) is shown on
-// an easel for a few seconds, then it disappears and the player paints it again on an empty canvas with a colour
-// palette. Each pattern goes through three phases per player (own timeline, two players play side by side):
+// an easel for a few seconds, then it disappears and the player paints it again with a colour palette. The canvas starts
+// in the pattern's most common colour (the background is there, the player paints the figure); a copy nobody touched
+// counts as empty, so handing in the bare background earns nothing. Each pattern goes through three phases per player (own timeline, two players play side by side):
 //   show    the pattern and a shrinking bar; confirm skips ahead. The time comes from the level (shorter at higher levels,
 //           longer for struggling kids) and is extended by the musicArtBonus perk (Mattis).
 //   paint   cursor + palette: arrows move, confirm paints (hold it and move to draw a stroke), keys 1-4 pick a colour, arrow
@@ -104,7 +105,7 @@ export class KunstGame extends DuelMinigame {
   startPaint(slot) {
     slot.phase = 'paint';
     slot.t = 0;
-    slot.model = new PaintModel(slot.pattern.size, slot.palette);
+    slot.model = new PaintModel(slot.pattern.size, slot.palette, commonColor(slot.pattern));
     slot.easel.showPaint(slot.pattern.size, slot.palette);
     slot.easel.refresh(slot.model);
     this.say(slot, 'minigame.kunst.paint', undefined, 'minigame.kunst.paintHint');
@@ -128,7 +129,7 @@ export class KunstGame extends DuelMinigame {
       if (nav.confirm && slot.t > MIN_SKIP_MS) this.startPaint(slot);
     } else if (slot.phase === 'paint') {
       const intent = this.ctx.input.intents[slot.index];
-      const result = slot.model.nav(nav, intent.jump || intent.interact);
+      const result = slot.model.nav(nav, intent.jump || intent.interact || intent.confirm); // any confirm key held = a stroke
       if (result === 'submit') this.submit(slot);
       else if (result) this.painted(slot, result);
     } else if (slot.phase === 'result' && nav.confirm && slot.t > MIN_SKIP_MS) this.startPattern(slot);
@@ -160,7 +161,7 @@ export class KunstGame extends DuelMinigame {
     if (slot.phase !== 'paint') return;
     const { opts } = this;
     const { cells } = slot.model;
-    const score = scoreGrid(slot.pattern.cells, cells);
+    const score = scoreGrid(slot.pattern.cells, slot.model.touched > 0 ? cells : this.blank(cells.length));
     const ms = slot.t;
     for (let i = 0; i < score.total; i++) this.countResult(slot, !score.wrong.includes(i), ms / score.total, 'kunst');
     slot.level = adaptLevel(slot.level, score.accuracy, opts.adapt, opts.levels.length);
@@ -173,6 +174,10 @@ export class KunstGame extends DuelMinigame {
     const { rect } = slot;
     this.pop.pop(rect.x + rect.w / 2, rect.y + 60, score.perfect ? this.ctx.t('minigame.kunst.perfect') : `${score.right}/${score.total}`, { sparkle: score.perfect ? opts.perfectSparkles : 0 });
     this.ctx.events.emit('sfx:play', { name: score.perfect ? 'kunst.perfect' : 'kunst.done', player: slot.index });
+  }
+
+  blank(n) {
+    return new Array(n).fill(UNPAINTED);
   }
 
   // The timer ran out: a copy in progress still counts. A pattern that is only being shown is not counted at all.

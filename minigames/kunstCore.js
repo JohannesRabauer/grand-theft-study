@@ -125,21 +125,37 @@ export function symmetryOf(pattern) {
 
 // ---- painting ----
 
+// The colour a pattern uses most (the lowest index on a tie): the canvas starts filled with it.
+export function commonColor(pattern) {
+  let best = UNPAINTED;
+  let most = 0;
+  for (const c of pattern.colors) {
+    let n = 0;
+    for (const cell of pattern.cells) if (cell === c) n++;
+    if (n > most) { most = n; best = c; }
+  }
+  return best;
+}
+
 // The paint cursor of one player. The cursor is on the grid (focus 'grid') or on the palette row below it (focus
 // 'palette': the colours, then the Fertig button). `palette` lists the palette indexes on offer; `color` is the chosen
 // position in it and cells hold the palette index itself. nav = ChoiceCursor's { dx, dy, confirm, pick }; `held` = confirm is
 // still down, so moving paints a stroke. nav() returns what happened: '' | 'move' | 'paint' | 'select' | 'submit'.
+// `fill` (a palette index, see commonColor) is the colour the canvas starts with: the background is there already and
+// the player paints the figure. `touched` counts the cells the player changed.
 export class PaintModel {
-  constructor(size, palette) {
+  constructor(size, palette, fill = UNPAINTED) {
     this.size = size;
     this.palette = palette;
     this.colorCount = palette.length;
-    this.cells = new Array(size * size).fill(UNPAINTED);
+    this.fill = fill;
+    this.cells = new Array(size * size).fill(fill);
+    this.touched = 0;
     this.cx = 0;
     this.cy = 0;
     this.focus = 'grid';
     this.item = 0;
-    this.color = 0;
+    this.color = Math.max(0, palette.findIndex(c => c !== fill)); // start with a colour that shows on the canvas
   }
 
   get painted() { return this.cells.filter(c => c !== UNPAINTED).length; }
@@ -156,6 +172,7 @@ export class PaintModel {
     const value = this.palette[color];
     if (x < 0 || y < 0 || x >= this.size || y >= this.size || this.cells[i] === value) return false;
     this.cells[i] = value;
+    this.touched++;
     return true;
   }
 

@@ -66,6 +66,7 @@ import { Minigames } from '../minigames/Minigames.js';
 import { School } from '../entities/School.js';
 import { Commute } from '../entities/Commute.js';
 import { Shops } from '../entities/Shops.js';
+import { Explore } from '../entities/Explore.js';
 import { Quests } from '../entities/Quests.js';
 import { DayFlow } from '../entities/DayFlow.js';
 import { Progress } from '../characters/Progress.js';
@@ -213,6 +214,7 @@ export class GameScene extends Phaser.Scene {
     this.progress = new Progress(ctx, cache.get('xp')); // story 10.2: xp for activities, level-up celebration
     this.stickers = new Stickers(ctx, cache.get('stickers')); // story 10.3: the sticker collection
     this.achievements = new Achievements(ctx, cache.get('achievements')); // story 10.4: achievements and daily streaks
+    this.explore = new Explore(this, ctx, cache.get('explore'), cache.get('missions')); // hidden stars, districts, mission givers, ranks
     this.activities = new Activities(this, ctx, cache.get('activities'), cache.get('input')); // story 9.2: the Pfand machine and the bakery counter
     this.lookouts = new Lookouts(this, ctx); // story 7.2
     this.critters = new Critters(this, ctx, cache.get('critters')); // story 12.5
@@ -474,6 +476,7 @@ export class GameScene extends Phaser.Scene {
     this.shops.update();
     this.cosmetics.update(dt);
     this.quests.update(dt);
+    this.explore.update(dt);
     this.playTime.update(dt);
     this.activities.update();
     this.lookouts.update(dt);

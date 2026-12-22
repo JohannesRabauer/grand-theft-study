@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  BOT_STYLES, CourseSurfaces, Runner, bandOf, botInput, buildCourse, formatSec, parTimes, progressOf, scoreRun, simulateRun, tallyUnits
+  BOT_STYLES, CourseSurfaces, Runner, bandOf, botInput, buildCourse, formatSec, ghostD, parTimes, progressOf, scoreRun, simulateRun, tallyUnits
 } from '../minigames/sportCore.js';
 import { Tally, buildResult } from '../minigames/minigameCore.js';
 
@@ -293,6 +293,27 @@ const neutral = { tempo: 5, ausdauer: 5 };
     const s = scoreRun(r, r.course, parTimes(r.course, base), sc);
     assert.ok(s.score >= 0 && s.score <= 1 && s.progress >= 0 && s.progress <= 1 && s.speed >= 0 && s.speed <= 1 && s.clean >= 0 && s.clean <= 1, `bounds, run ${n}`);
   }
+}
+
+// ---- a kid's own par: the same bot with the kid's attributes, a little room on top ----
+{
+  const c = buildCourse(o, 3);
+  const own = o.par.own;
+  assert.ok(own.factor >= 1 && own.factor <= 1.15 && own.slowRatio > 1.2, 'the own par leaves a little room');
+  for (const attrs of [{ tempo: 2, ausdauer: 2 }, neutral, { tempo: 9, ausdauer: 9 }]) {
+    const par = parTimes(c, { ...base, attrs });
+    const bot = simulateRun(c, { ...base, attrs, style: 'sprint' });
+    assert.ok(Math.abs(par.parSec - bot.effectiveSec * own.factor) < 1e-9, 'par = the clean sprint with the same attributes, times the factor');
+    assert.ok(par.slowSec >= par.parSec * own.slowRatio - 1e-9, 'the slow reference stays well behind the par');
+    assert.equal(scoreRun(bot, c, par, sc).score, 1, `a clean sprint reaches the top mark with tempo ${attrs.tempo}`);
+    const walk = simulateRun(c, { ...base, attrs, style: 'walk' });
+    assert.ok(scoreRun(walk, c, par, sc).score < 0.97, 'walking does not');
+  }
+  assert.ok(parTimes(c, { ...base, attrs: { tempo: 9, ausdauer: 9 } }).parSec < parTimes(c, { ...base, attrs: { tempo: 2, ausdauer: 2 } }).parSec, 'a trained kid has a faster par');
+  const par = parTimes(c, { ...base, attrs: neutral });
+  assert.equal(ghostD(c, par, 0), 0);
+  assert.equal(ghostD(c, par, par.parSec * 500), c.length / 2, 'the ghost runs an even pace');
+  assert.equal(ghostD(c, par, 1e9), c.length, 'and waits at the finish');
 }
 
 // ---- every level is playable in the round time ----

@@ -73,6 +73,11 @@ export class SportTrack {
     this.finishLabel = uiText(scene, lx + laneW / 2, -course.length - 51, '', { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5, 0);
     world.add([this.startLabel, this.finishLabel]);
 
+    // the ghost line: where the player's own best pace would be now (setGhost)
+    this.ghost = scene.add.rectangle(lx, 0, laneW, 2, 0x7fe8ff, 0.75).setOrigin(0, 0.5);
+    this.ghostLabel = uiText(scene, lx + laneW - 2, -3, '', { fontFamily: 'monospace', fontSize: '6px', color: '#7fe8ff', stroke: '#000000', strokeThickness: 2 }).setOrigin(1, 1);
+    world.add([this.ghost, this.ghostLabel]);
+
     this.cones = course.cones.map(c => image('sport-cone', lx + c.x, c.d, 0.85));
     this.hurdles = course.hurdles.map(hd => image('sport-hurdle', lx + laneW / 2, hd.d));
 
@@ -100,6 +105,13 @@ export class SportTrack {
     this.startLabel.setText(t('minigame.sport.start'));
     this.finishLabel.setText(t('minigame.sport.finishLine'));
     this.staminaLabel.setText(t('minigame.sport.stamina'));
+    this.ghostLabel.setText(t('minigame.sport.ghost'));
+  }
+
+  // The ghost line at distance d of the course.
+  setGhost(d) {
+    this.ghost.y = -d;
+    this.ghostLabel.y = -d - 2;
   }
 
   setMessage(text) {

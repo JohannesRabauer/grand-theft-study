@@ -6,6 +6,9 @@
 // Edge intents (true for exactly one frame per press): interact, toolNext, toolPrev, kiai (karate shout), map, weather, pause.
 // Of those, map / weather / pause are global: only a player bound with `global: true` (P1) can raise them.
 // `answer` (0 = none, 1-4) is the number key pressed this frame, for minigame answer choices.
+// `dir` holds the raw level of each direction (keys, d-pad, stick or touch past half way): unlike `move`, opposite directions do not
+// cancel there, so a rhythm lane or a menu step still sees a fresh press while the other side is held. `confirm` (level) is the
+// extra confirm key of a lone player (`soloConfirm` in data/input.json: Enter), read by the menus and minigames only.
 export const EDGES = ['interact', 'toolNext', 'toolPrev', 'kiai', 'map', 'weather', 'phone', 'pause'];
 // Standard gamepad mapping: A, B, X, Y, LB, RB, LT, RT, Back, Start, stick clicks, d-pad.
 export const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, LSTICK: 10, RSTICK: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -41,7 +44,9 @@ export function createIntent() {
     weather: false,
     phone: false,
     pause: false,
-    answer: 0
+    answer: 0,
+    confirm: false,
+    dir: { left: false, right: false, up: false, down: false }
   };
 }
 
@@ -63,7 +68,8 @@ export function bindingFor(cfg, index, count) {
   if (count === 1 && index === 0) {
     for (const other of cfg.players.slice(1)) for (const a of cfg.soloShare) keys[a].push(...(other.keys[a] ?? []));
   }
-  return { keys, global: !!own.global, touch: !!own.touch, aim: own.aim };
+  const confirm = count === 1 && index === 0 ? [...(cfg.soloConfirm ?? [])] : [];
+  return { keys, confirm, global: !!own.global, touch: !!own.touch, aim: own.aim };
 }
 
 // Which gamepad (index into the connected pads) drives player `index`: the first pad goes to P2 when two or
@@ -80,6 +86,8 @@ export function padOwner(padIndex, count) {
   for (let i = 0; i < count; i++) if (padFor(i, count) === padIndex) return i;
   return -1;
 }
+
+const DIR_AT = 0.5;
 
 function anyDown(down, codes) {
   for (let i = 0; i < codes.length; i++) if (down.has(codes[i])) return true;
@@ -119,6 +127,14 @@ export function mapIntent(intent, slot, bind, src, dz) {
     slot.stickX = deadzone(pad.rightStick.x, pad.rightStick.y, dz, 0);
     slot.stickY = deadzone(pad.rightStick.x, pad.rightStick.y, dz, 1);
   }
+  const d = intent.dir;
+  const sx = x - (k('right') ? 1 : 0) + (k('left') ? 1 : 0); // what the sticks, the d-pad and touch add
+  const sy = y - (k('down') ? 1 : 0) + (k('up') ? 1 : 0);
+  d.left = k('left') || sx < -DIR_AT;
+  d.right = k('right') || sx > DIR_AT;
+  d.up = k('up') || sy < -DIR_AT;
+  d.down = k('down') || sy > DIR_AT;
+  intent.confirm = !!bind.confirm && anyDown(down, bind.confirm);
   const len = Math.hypot(x, y);
   if (len > 1) { x /= len; y /= len; }
   intent.move.x = x;
@@ -156,6 +172,8 @@ export function clearIntent(intent, slot) {
   intent.aim = null;
   intent.sprint = intent.jump = intent.manual = intent.toolUse = intent.defend = intent.hold = false;
   intent.answer = 0;
+  intent.confirm = false;
+  intent.dir.left = intent.dir.right = intent.dir.up = intent.dir.down = false;
   for (const e of EDGES) {
     intent[e] = false;
     slot.prev[e] = true;

@@ -41,7 +41,7 @@ export class ChaseDirector {
     ctx.chase = this;
 
     const { events } = ctx;
-    events.on('turf:enter', ev => this.onTurf(ev.player, true));
+    events.on('turf:enter', ev => { if (!this.peaceful(ev.id)) this.onTurf(ev.player, true); });
     events.on('turf:leave', ev => this.onTurf(ev.player, false));
     events.on('bully:bump', () => this.lvl.bump());
     events.on('prop:hit', ev => this.onPropHit(ev));
@@ -75,6 +75,12 @@ export class ChaseDirector {
   }
 
   // The level reacts to turf while any player stands in it.
+  // A turf that a finished mission made friendly for good (data/explore.json `peace`): it no longer raises the level.
+  peaceful(turfId) {
+    const peace = this.scene.cache.json.get('explore')?.peace;
+    return !!peace && peace.turf === turfId && !!this.ctx.state.shared.flags[peace.flag];
+  }
+
   onTurf(player, inside) {
     this.inTurf[player] = inside ? 1 : 0;
     if (inside || !this.inTurf.some(Boolean)) this.lvl.turf(inside);

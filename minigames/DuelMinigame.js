@@ -29,13 +29,19 @@ export class DuelMinigame extends Minigame {
     return true;
   }
 
+  // Who is cheered: the slot index with the most right answers, -1 for a tie. A game with its own idea of "ahead"
+  // (the Sport race: the fastest) overrides this.
+  leader() {
+    return winnerOf(this.slots.map(s => s.tally));
+  }
+
   // Two players: a short cheer for the leader before the result screen. Quitting, leaving or one player ends at once.
   finish(opts = {}) {
     if (this.finished || (this.over && !opts.quit && !opts.silent)) return;
     this.over = true;
     if (opts.quit || opts.silent || this.slots.length < 2) { super.finish(opts); return; }
     const { ctx } = this;
-    const winner = winnerOf(this.slots.map(s => s.tally));
+    const winner = this.leader();
     const nameOf = slot => ctx.players[slot.index].character?.name ?? ctx.t('menu.slot.player', { n: slot.index + 1 });
     this.bannerKey = winner < 0
       ? { key: `minigame.${this.id}.tie` }

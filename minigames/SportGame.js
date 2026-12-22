@@ -1,7 +1,7 @@
 import { DuelMinigame } from './DuelMinigame.js';
 import { SportTrack } from './ui/SportTrack.js';
 import { makeSportArt } from './ui/sportArt.js';
-import { Runner, bandOf, buildCourse, formatSec, parTimes, scoreRun, tallyUnits } from './sportCore.js';
+import { Runner, bandOf, buildCourse, formatSec, ghostD, parTimes, scoreRun, tallyUnits } from './sportCore.js';
 import { uiText } from '../ui/uiKit.js';
 
 const KNOCK_KEYS = { cone: 'minigame.sport.knock.cone', hurdle: 'minigame.sport.knock.hurdle', beam: 'minigame.sport.knock.beam' };
@@ -32,7 +32,6 @@ export class SportGame extends DuelMinigame {
     const profile = this.cache.json.get('vehicles').foot;
     const charCfg = this.cache.json.get('characters');
     this.course = buildCourse(opts, this.difficulty);
-    this.par = parTimes(this.course, { opts, profile, charCfg });
     makeSportArt(this, ctx.res.scale, { laneW: opts.laneW, beamWidth: opts.layout.beamWidth });
     this.initCheer();
     this.doneAt = 0;
@@ -42,12 +41,19 @@ export class SportGame extends DuelMinigame {
     for (const slot of slots) {
       const player = ctx.players[slot.index];
       slot.runner = new Runner(this.course, { opts, profile, attrs: player.attrs, charCfg });
+      slot.par = parTimes(this.course, { opts, profile, charCfg, attrs: player.attrs }); // each kid runs against their own best
       slot.track = new SportTrack(this, ctx, slot.rect, { course: this.course, player, profile, jumpHeight: opts.jump.height });
       slot.jump = false;
       slot.msg = null;
       slot.msgUntil = 0;
       slot.result = null;
     }
+    // a duel is one race: both run against the same par, the best own par among them, so the trained kid comes out ahead
+    if (slots.length > 1) {
+      const best = slots.reduce((a, s) => (s.par.parSec < a.parSec ? s.par : a), slots[0].par);
+      for (const slot of slots) slot.par = best;
+    }
+    this.par = slots[0].par;
     // opaque strips around the lanes clip the scrolling course
     const first = slots[0].rect;
     const last = slots.at(-1).rect;
@@ -109,6 +115,7 @@ export class SportGame extends DuelMinigame {
       slot.jump = false;
       for (const [type, i] of events) this.onEvent(slot, type, i);
       if (slot.msg && now > slot.msgUntil) { slot.msg = null; this.showMessage(slot); }
+      if (!runner.finished) slot.track.setGhost(ghostD(this.course, slot.par, runner.timeMs));
       slot.track.render(runner, dt, now);
       if (!runner.finished) running++;
     }
@@ -164,10 +171,18 @@ export class SportGame extends DuelMinigame {
     if (slot.result) return;
     const { course, opts } = this;
     const { runner } = slot;
-    slot.result = scoreRun(runner, course, this.par, opts.scoring);
+    slot.result = scoreRun(runner, course, slot.par, opts.scoring);
     const { correct, total } = tallyUnits(slot.result.score, slot.result.progress, this.def.expectedQuestions);
     const ms = runner.effectiveSec * 1000 / Math.max(1, total);
     for (let n = 0; n < total; n++) slot.tally.record(n < correct, ms, 0, 'sport');
+  }
+
+  // The cheer goes to the fastest finisher (the grade is each kid's run against their own par, so it cannot tell).
+  leader() {
+    const [a, b] = this.slots.map(s => s.runner);
+    if (a.finished && b.finished) return a.effectiveSec === b.effectiveSec ? -1 : a.effectiveSec < b.effectiveSec ? 0 : 1;
+    if (a.finished !== b.finished) return a.finished ? 0 : 1;
+    return a.d === b.d ? -1 : a.d > b.d ? 0 : 1;
   }
 
   // Time up: runs that did not reach the finish still count what they covered. Quitting counts nothing extra.

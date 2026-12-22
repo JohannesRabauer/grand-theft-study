@@ -143,7 +143,7 @@ export class Quests {
     if (m.finishFlag) ctx.state.dispatch('flags.set', { key: m.finishFlag.key, value: m.finishFlag.value });
     if (m.reward.vehicle) ctx.events.emit('race:won', { vehicle: m.reward.vehicle, id, player: 0 });
     const money = ctx.t('hud.money', { v: (cents / 100).toFixed(2).replace('.', ctx.i18n.lang === 'de' ? ',' : '.') });
-    if (!m.booth) { ctx.events.emit('ui:toast', { key: `mission.${id}.done`, style: 'phone' }); return; } // started by itself: it also ends with a toast, never a screen that takes the next key press
+    if (!m.booth && !m.giver) { ctx.events.emit('ui:toast', { key: `mission.${id}.done`, style: 'phone' }); return; } // started by itself: it also ends with a toast, never a screen that takes the next key press
     this.show(ctx.t('quest.done.title', { title: this.title(id) }), [ctx.t(`mission.${id}.done`), ctx.t('quest.reward', { money, xp }), ...(wins ? [ctx.t('quest.vehicle', { name: ctx.t(`vehicle.${wins}`) })] : [])]);
   }
 
@@ -181,7 +181,7 @@ export class Quests {
       if (!countsFor(step?.count, name, payload, ctx.map.tileSize)) continue;
       const key = `${entry.id}:${entry.step}`;
       const n = (this.counts[key] = (this.counts[key] ?? 0) + 1);
-      if (n >= step.count.n) { delete this.counts[key]; this.advance(entry.id); } else ctx.events.emit('ui:toast', { key: 'quest.count', params: { n, total: step.count.n } });
+      if (n >= step.count.n) { delete this.counts[key]; this.advance(entry.id); } else ctx.events.emit('ui:toast', { key: step.count.text ?? 'quest.count', params: { n, total: step.count.n } });
     }
   }
 

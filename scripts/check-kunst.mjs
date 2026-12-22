@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  KINDS, PaintModel, UNPAINTED, adaptLevel, bandOf, canvasLayout, cellAt, generatePattern, memorizeMs, mulberry32, paletteFor, paletteLayout,
+  KINDS, PaintModel, UNPAINTED, adaptLevel, bandOf, canvasLayout, cellAt, commonColor, generatePattern, memorizeMs, mulberry32, paletteFor, paletteLayout,
   profileFor, scoreGrid, symmetryOf
 } from '../minigames/kunstCore.js';
 import { winnerOf } from '../minigames/matheCore.js';
@@ -227,6 +227,14 @@ assert.ok(o.bands[0].min === 1 && o.bands.at(-1).min === 0 && o.bands.every((b, 
   assert.equal(m.nav(nav(0, -1)), 'move');
   assert.equal(m.focus, 'grid', 'up leaves the palette');
   // mouse and touch painting
+  // the canvas starts in the pattern's most common colour and the first chosen colour is another one
+  assert.equal(commonColor({ cells: [2, 2, 5, 2, 5, 7], colors: [2, 5, 7] }), 2);
+  assert.equal(commonColor({ cells: [5, 2, 5, 2], colors: [2, 5] }), 2, 'a tie: the lowest index');
+  const f = new PaintModel(3, [2, 5, 7], 2);
+  assert.ok(f.cells.every(c => c === 2) && f.painted === 9 && f.touched === 0);
+  assert.equal(f.color, 1, 'the chosen colour is not the background');
+  assert.ok(!f.paintAt(0, 0, 0), 'painting the background colour onto the background changes nothing');
+  assert.ok(f.paintAt(0, 0) && f.touched === 1 && f.cells[0] === 5);
   const t = new PaintModel(5, [3, 4]);
   assert.ok(t.paintAt(2, 3));
   assert.ok(!t.paintAt(2, 3));

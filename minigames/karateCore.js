@@ -144,10 +144,11 @@ export class KarateSession {
 export function lanesFromNav(nav, cfg, out) {
   let n = 0;
   if (nav.pick >= 1 && nav.pick <= cfg.lanes.length) out[n++] = nav.pick - 1;
-  if (nav.dx < 0) out[n++] = laneOf(cfg, 'dodgeLeft');
-  if (nav.dx > 0) out[n++] = laneOf(cfg, 'dodgeRight');
-  if (nav.dy < 0) out[n++] = laneOf(cfg, 'blockHigh');
-  if (nav.dy > 0) out[n++] = laneOf(cfg, 'blockLow');
+  // each direction's own fresh press where the cursor reports it (opposite keys never cancel), else the step dx / dy
+  if (nav.left ?? nav.dx < 0) out[n++] = laneOf(cfg, 'dodgeLeft');
+  if (nav.right ?? nav.dx > 0) out[n++] = laneOf(cfg, 'dodgeRight');
+  if (nav.up ?? nav.dy < 0) out[n++] = laneOf(cfg, 'blockHigh');
+  if (nav.down ?? nav.dy > 0) out[n++] = laneOf(cfg, 'blockLow');
   if (nav.confirm) out[n++] = laneOf(cfg, 'kiai');
   return n;
 }

@@ -54,7 +54,7 @@ export function validateMissions(cfg, maps, i18n) {
   if (new Set(ids).size !== ids.length) problems.push('mission ids must be unique');
   for (const m of cfg.missions) {
     if (!m.steps?.length) problems.push(`${m.id}: needs steps`);
-    if (!m.booth && !m.trigger) problems.push(`${m.id}: needs a phone booth or a trigger to start`);
+    if (!m.booth && !m.trigger && !m.giver) problems.push(`${m.id}: needs a phone booth, a giver or a trigger to start`);
     if (!Number.isInteger(m.reward?.cents) || m.reward.cents < 0 || !Number.isInteger(m.reward?.xp) || m.reward.xp < 0) problems.push(`${m.id}: reward is whole cents and xp`);
     if (m.failOn && !(m.lives > 0)) problems.push(`${m.id}: failOn needs lives`);
     for (const k of ['title', 'intro', 'done', ...(m.failOn ? ['hit', 'fail'] : [])]) if (!i18n[`mission.${m.id}.${k}`]) problems.push(`${m.id}: missing text mission.${m.id}.${k}`);

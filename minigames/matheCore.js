@@ -79,14 +79,22 @@ export function blockSet(q, texts, rng = Math.random) {
 // ---- falling blocks ----
 
 // Fall time in ms from the top to the ground line. A higher engine difficulty (meta.target) falls faster, the
-// support tier's timeFactor (a struggling child gets > 1) slows it down.
-export function fallMsFor(fall, meta) {
+// support tier's timeFactor (a struggling child gets > 1) slows it down. A streak of right answers speeds the round up
+// step by step (fall.streak: { perStreak, minShare }): the time shrinks by perStreak per answer in a row, never below
+// minShare of it, and a mistake puts it back.
+export function fallMsFor(fall, meta, streak = 0) {
   const target = clamp(meta?.target ?? meta?.level ?? 3, 1, 5);
   const ms = fall.baseMs * (1 - fall.perLevel * (target - 1)) * (meta?.timeFactor ?? 1);
-  return clamp(Math.round(ms), fall.minMs, fall.maxMs);
+  return Math.round(clamp(Math.round(ms), fall.minMs, fall.maxMs) * streakShare(fall.streak, streak));
 }
 
-// One question's blocks falling together. state: idle -> falling -> caught | landed (nobody caught the right one in time).
+export const streakShare = (rule, streak) => (rule && streak > 0 ? Math.max(rule.minShare, 1 - rule.perStreak * streak) : 1);
+
+const DROP_MS = 220; // a fast drop brings the blocks down within about this time
+
+// One question's blocks falling together. state: idle -> falling -> landed -> caught (the catcher stood under a block:
+// settle()) or it stays landed (nobody stood there in time). catchLane() takes a block in mid-air (the Deutsch belt
+// routes its noun that way); the Mathe blocks are judged where they land. drop() lets them fall fast.
 export class FallingBlocks {
   constructor() {
     this.state = 'idle';
@@ -94,6 +102,7 @@ export class FallingBlocks {
     this.fallMs = 1;
     this.count = 0;
     this.correct = 0;
+    this.fast = false;
   }
 
   start(fallMs, count, correct) {
@@ -102,6 +111,21 @@ export class FallingBlocks {
     this.fallMs = fallMs;
     this.count = count;
     this.correct = correct;
+    this.fast = false;
+  }
+
+  // The player lets the blocks drop: the rest of the way takes a moment only. True when that started now.
+  drop() {
+    if (this.state !== 'falling' || this.fast) return false;
+    this.fast = true;
+    return true;
+  }
+
+  // The blocks are on the ground and the catcher stands in `lane`: { lane, ok } once, null otherwise.
+  settle(lane) {
+    if (this.state !== 'landed' || !Number.isInteger(lane) || lane < 0 || lane >= this.count) return null;
+    this.state = 'caught';
+    return { lane, ok: lane === this.correct };
   }
 
   // 0 (top) .. 1 (on the ground)
@@ -110,7 +134,7 @@ export class FallingBlocks {
   // Returns 'landed' once, when the blocks reach the ground.
   tick(dtMs) {
     if (this.state !== 'falling') return null;
-    this.elapsed += dtMs;
+    this.elapsed += this.fast ? dtMs * (1 + this.fallMs / DROP_MS) : dtMs;
     if (this.elapsed < this.fallMs) return null;
     this.state = 'landed';
     return 'landed';
@@ -125,6 +149,9 @@ export class FallingBlocks {
 }
 
 export const moveLane = (lane, dx, count) => clamp(lane + dx, 0, count - 1);
+
+// The catcher's lane after a step: it starts beside the lanes (-1) and the first step puts it into the middle one on that side.
+export const stepCatcher = (lane, dx, count) => (lane < 0 ? (dx < 0 ? Math.floor((count - 1) / 2) : Math.ceil((count - 1) / 2)) : moveLane(lane, dx, count));
 
 // Centre x of a lane when `count` lanes share the width [x, x + w].
 export const laneX = (x, w, lane, count) => x + ((lane + 0.5) * w) / count;

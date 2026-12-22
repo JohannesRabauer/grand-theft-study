@@ -104,10 +104,11 @@
       "board": { "type": "string", "doc": "the short word painted on the signpost board (default LINES, the skatepark hint)" },
       "lang": { "type": "enum", "values": ["de", "en"] }
     } },
-    "mission-trigger": { "shape": "point", "inWall": false, "fields": {
+    "mission-trigger": { "shape": "point", "inWall": false, "reach": true, "fields": {
       "missionId": { "type": "string", "required": true },
       "r": { "type": "number", "required": true, "min": 0 }
-    } },
+    }, "doc": "where the giver of a `giver` mission stands (entities/Explore.js); r is the talking distance in px, 0 for the default of data/explore.json" },
+    "star": { "shape": "point", "inWall": false, "reach": true, "fields": {}, "doc": "a hidden star to collect once (entities/Explore.js)" },
     "grab-target": { "shape": "point", "inWall": false, "fields": { "kind": { "type": "enum", "values": ["bus", "tram"], "required": true } } },
     "home-spot": { "shape": "point", "inWall": false, "reach": true, "fields": {} },
     "home": { "shape": "rect", "inWall": false, "reach": true, "fields": {

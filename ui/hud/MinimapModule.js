@@ -1,12 +1,17 @@
 import { HudModule } from './HudModule.js';
-import { uiIcon, uiPanel } from '../uiKit.js';
+import { uiIcon, uiLabel, uiPanel, withSeededRandom } from '../uiKit.js';
 
 // The minimap (story 11.2): the tile map of the current world drawn once as one pixel per tile, with the players, the objective and the
 // bullies' spotted radius on top. Hidden until a player presses the map key (global intent, P1) and toggled from GameScene through
 // ctx.minimap.toggle(); it is only redrawn (every third frame) while it shows. Read-only.
+// It also marks the places worth a trip (tram stops, shops, the dojo), the people with a mission (gold: it waits for you, grey: not yet)
+// and, in a line above the map, how much of the town the family has found (ctx.explore).
 let uids = 0;
 const MAX_W = 140;
 const MAX_H = 96;
+const POI = { 'tram-stop': 0x6fb7ff, shop: 0x7ddc6a, bakery: 0x7ddc6a, newsstand: 0x7ddc6a, 'pfand-machine': 0x7ddc6a, dojo: 0xc79bff };
+const GIVER_OPEN = 0xffd24a;
+const GIVER_LOCKED = 0x9aa0b4;
 
 export class MinimapModule extends HudModule {
   constructor(scene, ctx, opts) {
@@ -20,6 +25,8 @@ export class MinimapModule extends HudModule {
     this.back = null; // the panel under the map, made per world (its size follows the map)
     this.gfx = this.track(scene.add.graphics().setDepth(9.1));
     this.goalIcon = this.track(uiIcon(scene, 0, 0, 'star').setDepth(9.2).setVisible(false));
+    this.legend = this.track(withSeededRandom(() => uiLabel(scene, 0, 0, '', 'hud', 'ink', { backgroundColor: '#16161e', padding: { x: 3, y: 2 } })).setOrigin(1, 1).setDepth(9.2).setVisible(false)); // seeded: a Phaser text takes a random key
+    this.pois = [];
     ctx.minimap = this;
     this.on('world:enter', () => this.build());
     this.build();
@@ -46,6 +53,8 @@ export class MinimapModule extends HudModule {
       g.fillRect(x, y, 1, 1);
     }
     tex.refresh();
+    this.pois.length = 0;
+    for (const o of map.objects) if (POI[o.type]) this.pois.push({ x: o.x + (o.w ?? 1) / 2, y: o.y + (o.h ?? 1) / 2, color: POI[o.type] });
     const w = cols * this.s;
     const h = rows * this.s;
     this.x0 = ctx.res.w - 6 - w;
@@ -57,6 +66,7 @@ export class MinimapModule extends HudModule {
     // an opaque dark floor under the whole map and its frame, so the minimap reads on any world behind it
     this.floor = this.track(scene.add.rectangle(Math.round(this.x0) - 4, Math.round(this.y0) - 4, Math.ceil(w) + 8, Math.ceil(h) + 8, 0x16161e, 1).setOrigin(0).setDepth(8.8).setVisible(this.shown));
     this.back = this.track(uiPanel(this.scene, Math.round(this.x0) - 4, Math.round(this.y0) - 4, Math.ceil(w) + 8, Math.ceil(h) + 8, { depth: 8.9 }).setVisible(this.shown));
+    this.legend.setPosition(ctx.res.w - 6, Math.round(this.y0) - 6);
     this.draw();
   }
 
@@ -66,7 +76,7 @@ export class MinimapModule extends HudModule {
     this.back.setVisible(this.shown);
     this.floor.setVisible(this.shown);
     this.gfx.setVisible(this.shown);
-    if (!this.shown) this.goalIcon.setVisible(false);
+    if (!this.shown) { this.goalIcon.setVisible(false); this.legend.setVisible(false); }
     this.ctx.events.emit('minimap:toggled', { on: this.shown });
     if (this.shown) this.draw();
   }
@@ -87,6 +97,18 @@ export class MinimapModule extends HudModule {
     const goal = this.objective();
     this.goalIcon.setVisible(!!goal && this.shown);
     if (goal) this.goalIcon.setPosition(Math.round(x0 + goal.x * s - 4), Math.round(y0 + goal.y * s - 4));
+    for (const o of this.pois) this.dot(o.color, x0 + o.x * s, y0 + o.y * s);
+    const ex = ctx.explore;
+    if (ex) {
+      for (const g of ex.givers) if (g.state !== 'done' && g.state !== 'active') this.dot(g.state ? GIVER_LOCKED : GIVER_OPEN, x0 + (g.x / ts) * s, y0 + (g.y / ts) * s);
+      this.legend.setVisible(this.shown && ex.givers.length > 0);
+      if (this.shown && (this.legendStars !== ex.found || this.legendDistricts !== ex.districts || this.legendLevel !== ex.level())) {
+        this.legendStars = ex.found;
+        this.legendDistricts = ex.districts;
+        this.legendLevel = ex.level();
+        this.legend.setText(ctx.t('map.legend', { stars: ex.found, total: ex.total, n: ex.districts, all: ex.cfg.districts.length, rank: ctx.t(`rank.${ex.rank().id}`) }));
+      }
+    }
     const lr = ctx.chase?.cfg?.lookout?.radius ?? 0;
     for (const o of ctx.map.objects) if (lr && o.type === 'lookout') gfx.lineStyle(1, 0xff9a3a, 0.5).strokeCircle(x0 + (o.x + 0.5) * s, y0 + (o.y + 0.5) * s, (lr / ts) * s);
     const view = ctx.chase?.cfg?.perception?.viewDistance ?? 0;

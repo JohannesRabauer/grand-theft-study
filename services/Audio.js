@@ -20,8 +20,8 @@ export class Audio {
     this.gesture = () => this.unlock();
     if (this.shared.ac) this.shared.ac.resume?.();
     else for (const e of cfg.unlockOn) this.win.addEventListener(e, this.gesture, { passive: true });
-    for (const ev of Object.keys(cfg.events)) ctx.events.on(ev, () => this.play(cfg.events[ev]));
-    ctx.events.on('sfx:play', e => this.play(soundFor(cfg, e?.name)));
+    for (const ev of Object.keys(cfg.events)) ctx.events.on(ev, e => { if (!e?.quiet) this.play(cfg.events[ev]); });
+    ctx.events.on('sfx:play', e => this.play(soundFor(cfg, e?.name), e));
   }
 
   get unlocked() { return !!this.shared.ac; }
@@ -54,15 +54,23 @@ export class Audio {
 
   rand() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
 
-  // Plays a sound by name; false when it is not played (unknown, muted, before the first gesture, voice cap).
-  play(name) {
+  // Plays a sound by name; false when it is not played (unknown, muted, before the first gesture, voice cap). `opts` (the
+  // `sfx:play` payload): `rate` scales the frequencies (a rising streak sounds higher), `pitch` (a MIDI note) makes a sound marked
+  // `pitched` in the data play that note instead of its own sweep (the Musik lanes play the song's scale).
+  play(name, opts) {
     if (!name || !this.unlocked) { if (name) this.refused++; return false; }
     const spec = this.cfg.sfx[name];
     if (!spec || this.muted) return false;
     const ac = this.shared.ac;
     const now = ac.currentTime;
     if (!this.pool.take(now, spec.dur, spec.priority)) return false;
-    const pitch = 1 + (this.rand() - 0.5) * 0.06;
+    let pitch = 1 + (this.rand() - 0.5) * 0.06;
+    let f0 = spec.f0;
+    let f1 = spec.f1;
+    if (opts) {
+      if (spec.pitched && Number.isFinite(opts.pitch)) { f0 = f1 = 440 * 2 ** ((opts.pitch - 69) / 12); pitch = 1; }
+      if (opts.rate > 0) pitch *= Math.min(2.5, Math.max(0.4, opts.rate));
+    }
     const end = now + spec.dur;
     const gain = ac.createGain();
     gain.gain.setValueAtTime(0.0001, now);
@@ -75,15 +83,15 @@ export class Audio {
       src.buffer = this.shared.noise;
       const filter = ac.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(spec.f0 * pitch, now);
-      filter.frequency.exponentialRampToValueAtTime(spec.f1 * pitch, end);
+      filter.frequency.setValueAtTime(f0 * pitch, now);
+      filter.frequency.exponentialRampToValueAtTime(f1 * pitch, end);
       src.connect(filter);
       filter.connect(gain);
     } else {
       src = ac.createOscillator();
       src.type = spec.wave;
-      src.frequency.setValueAtTime(spec.f0 * pitch, now);
-      src.frequency.exponentialRampToValueAtTime(spec.f1 * pitch, end);
+      src.frequency.setValueAtTime(f0 * pitch, now);
+      src.frequency.exponentialRampToValueAtTime(f1 * pitch, end);
       src.connect(gain);
     }
     src.start(now);

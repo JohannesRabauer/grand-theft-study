@@ -279,8 +279,18 @@ export function simulateRun(course, { opts, profile, charCfg, attrs, style = 'sp
 
 // The reference times of a course: the par (a clean sprint-bot with the `par` attributes) and the slow reference (a clean
 // walker with neutral attributes, times the slow factor). From these a run's time maps to 0-1.
-export function parTimes(course, { opts, profile, charCfg }) {
-  const par = simulateRun(course, { opts, profile, charCfg, attrs: opts.par.attrs, style: 'sprint' });
+// With `attrs` (a player's own Tempo / Ausdauer) and opts.par.own the par is that kid's own best: the clean sprint-bot
+// with the same attributes, times own.factor (a little room, nobody runs like a machine). So a slow kid can reach the
+// top mark as well as a trained one, and training shows in the time, not in the grade. The slow reference stays at
+// least own.slowRatio times the par, so the time scale never collapses.
+export function parTimes(course, { opts, profile, charCfg, attrs = null }) {
+  const own = attrs ? opts.par.own : null;
+  const par = simulateRun(course, { opts, profile, charCfg, attrs: own ? attrs : opts.par.attrs, style: 'sprint' });
   const slow = simulateRun(course, { opts, profile, charCfg, attrs: opts.par.slow.attrs, style: 'walk' });
-  return { parSec: par.effectiveSec, slowSec: slow.effectiveSec * opts.par.slow.factor };
+  const parSec = par.effectiveSec * (own ? own.factor : 1);
+  const slowSec = slow.effectiveSec * opts.par.slow.factor;
+  return { parSec, slowSec: own ? Math.max(slowSec, parSec * own.slowRatio) : slowSec };
 }
+
+// Where the par runner would be after timeMs (an even pace over the course): the ghost line on the track.
+export const ghostD = (course, par, timeMs) => clamp(course.length * timeMs / (par.parSec * 1000), 0, course.length);

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   FallingBlocks, KEYPAD_LAYOUT, KeypadModel, MODES, blockSet, blockY, blockable, comboSparkles, distractors, fallMsFor,
-  keypadable, laneX, makePlan, modeAt, moveLane, shuffle, sprintable, winnerOf
+  keypadable, laneX, makePlan, modeAt, moveLane, shuffle, sprintable, stepCatcher, streakShare, winnerOf
 } from '../minigames/matheCore.js';
 import { Tally, playerResult } from '../minigames/minigameCore.js';
 import { EngineCore } from '../learning/engineCore.js';
@@ -136,6 +136,14 @@ assert.ok(de['minigame.mathe.winner'].includes('{name}') && en['minigame.mathe.w
   assert.ok(at(3, 1.5) > at(3, 1) && at(3, 1) > at(3, 0.85), 'a struggling child (timeFactor > 1) gets slower blocks, a strong one faster');
   for (let t = 1; t <= 5; t += 0.5) for (const tf of [0.5, 0.85, 1, 1.5, 2.5]) assert.ok(at(t, tf) >= f.minMs && at(t, tf) <= f.maxMs, 'within the limits');
   assert.equal(fallMsFor(f, undefined), fallMsFor(f, { target: 3, timeFactor: 1 }), 'a missing meta uses the defaults');
+  // a streak speeds the blocks up step by step, down to a floor
+  const s = f.streak;
+  assert.ok(s.perStreak > 0 && s.perStreak <= 0.15 && s.minShare >= 0.4 && s.minShare < 1, 'the streak rule is gentle');
+  assert.equal(fallMsFor(f, { target: 3 }, 0), at(3, 1), 'no streak, no change');
+  assert.ok(fallMsFor(f, { target: 3 }, 3) < fallMsFor(f, { target: 3 }, 1) && fallMsFor(f, { target: 3 }, 1) < at(3, 1), 'faster with every answer in a row');
+  assert.equal(fallMsFor(f, { target: 3 }, 99), Math.round(at(3, 1) * s.minShare), 'never below the floor');
+  assert.equal(streakShare(undefined, 5), 1, 'no rule, no speed-up');
+  assert.ok(fallMsFor(f, { target: 5 }, 99) >= 2500, 'still catchable at the top speed');
   assert.ok(at(3, 1.5) >= 1.4 * at(3, 1) || at(3, 1.5) === f.maxMs, 'struggling children get clearly more time');
 }
 
@@ -161,6 +169,27 @@ assert.ok(de['minigame.mathe.winner'].includes('{name}') && en['minigame.mathe.w
   assert.equal(fall.progress, 1);
   assert.equal(fall.tick(100), null, 'landed only once');
   assert.equal(fall.catchLane(0), null, 'landed blocks cannot be caught');
+  // the Mathe blocks are judged where they land: settle() once they are down, drop() lets them fall fast
+  fall.start(1000, 4, 2);
+  assert.equal(fall.settle(2), null, 'nothing to settle in mid-air');
+  assert.equal(fall.drop(), true);
+  assert.equal(fall.drop(), false, 'one drop per question');
+  assert.equal(fall.tick(100), null);
+  assert.ok(fall.progress > 0.4, 'a dropped block falls much faster');
+  assert.equal(fall.tick(200), 'landed');
+  assert.equal(fall.settle(7), null, 'no such lane');
+  assert.deepEqual(fall.settle(2), { lane: 2, ok: true });
+  assert.equal(fall.settle(2), null, 'settled once');
+  fall.start(1000, 3, 0);
+  fall.tick(1000);
+  assert.deepEqual(fall.settle(1), { lane: 1, ok: false }, 'the catcher stood under another block');
+  assert.equal(fall.drop(), false, 'nothing to drop on the ground');
+  // the catcher starts beside the lanes; the first step puts it into the middle on that side
+  assert.equal(stepCatcher(-1, -1, 4), 1);
+  assert.equal(stepCatcher(-1, 1, 4), 2);
+  assert.equal(stepCatcher(-1, 1, 3), 1);
+  assert.equal(stepCatcher(2, 1, 4), 3);
+  assert.equal(stepCatcher(3, 1, 4), 3);
   assert.equal(moveLane(0, -1, 4), 0);
   assert.equal(moveLane(3, 1, 4), 3);
   assert.equal(moveLane(1, 1, 4), 2);

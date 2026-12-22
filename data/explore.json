@@ -1,0 +1,45 @@
+{
+  "_doc": "Exploring the town (services/exploreLogic.js, entities/Explore.js, ui/hud/BannerModule.js). districts: named areas of a map as tile rectangles, checked in list order (the first that holds the kid wins, so a small area inside a big one comes first); walking into one shows its name (explore.district.<id>), the first visit is a discovery (flag district.<id>, `districtXp` for every kid, event explore:district). stars: the hidden stars are `star` map objects; picking one up pays `cents` and `xp` once (flag star.<id>, event star:found) and every `milestones` entry pays its bonus when that many are found. ranks: a kid's rank follows its level (the highest entry whose `level` is reached); a new rank pays `cents` to the family, shows a banner and emits rank:up { player, rank, level }. Missions with `minLevel` in data/missions.json open with the rank of that level. givers: the people who hand out the `giver` missions stand at `mission-trigger` map objects; `outfits` picks their look (data/npcs.json outfit ids) by mission id, `reach` is how near (px) a kid must stand to talk, `phases` when they have time. peace: the flag a mission sets to make a turf friendly for good (ai/ChaseDirector.js, entities/Lookouts.js). pickupRadius in px. Test hook: SCHULWEG_GAME.exploreOff switches stars, discoveries and givers off for the scripted runs.",
+  "pickupRadius": 13,
+  "star": { "cents": 20, "xp": 5 },
+  "milestones": [
+    { "n": 5, "cents": 100, "xp": 10 },
+    { "n": 10, "cents": 200, "xp": 20 },
+    { "n": 20, "cents": 300, "xp": 30 },
+    { "n": 30, "cents": 400, "xp": 40 },
+    { "n": 40, "cents": 600, "xp": 60 }
+  ],
+  "districtXp": 10,
+  "districts": [
+    { "id": "skatepark", "map": "town", "x": 45, "y": 33, "w": 23, "h": 13 },
+    { "id": "hauptstrasse", "map": "town", "x": 1, "y": 52, "w": 158, "h": 8 },
+    { "id": "altstadt", "map": "town", "x": 1, "y": 1, "w": 63, "h": 26 },
+    { "id": "schule", "map": "town", "x": 64, "y": 1, "w": 31, "h": 28 },
+    { "id": "park", "map": "town", "x": 1, "y": 27, "w": 44, "h": 25 },
+    { "id": "wiese", "map": "town", "x": 45, "y": 27, "w": 51, "h": 25 },
+    { "id": "ufer", "map": "town", "x": 96, "y": 1, "w": 63, "h": 51 },
+    { "id": "markt", "map": "town", "x": 1, "y": 60, "w": 158, "h": 51 }
+  ],
+  "ranks": [
+    { "id": "newcomer", "level": 1, "cents": 0 },
+    { "id": "explorer", "level": 2, "cents": 100 },
+    { "id": "townkid", "level": 3, "cents": 150 },
+    { "id": "pathfinder", "level": 4, "cents": 200 },
+    { "id": "hero", "level": 5, "cents": 300 },
+    { "id": "legend", "level": 7, "cents": 500 }
+  ],
+  "givers": {
+    "reach": 26,
+    "phases": ["commute", "afternoon", "evening"],
+    "outfits": {
+      "duck-post": "e-brown",
+      "balloon-fest": "a-yellow",
+      "ufer-tour": "k-cyan",
+      "market-bread": "a-orange",
+      "reporter": "k-pink",
+      "ring-rally": "k-lime",
+      "stadtfest": "a-purple"
+    }
+  },
+  "peace": { "flag": "skateparkPeace", "turf": "skatepark" }
+}

@@ -53,7 +53,8 @@
     "lossCents": 100,
     "seconds": 2.5,
     "coopScale": 0.5,
-    "minSeconds": 0.8
+    "minSeconds": 0.8,
+    "safeStopSaves": 40
   },
   "spawn": {
     "margin": 40,

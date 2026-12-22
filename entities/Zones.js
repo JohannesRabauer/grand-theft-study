@@ -65,7 +65,8 @@ export class Zones {
     if (type === 'hiding') this.hiding[i] += now ? 1 : -1;
     const ev = type === 'hiding' ? 'hide' : 'turf';
     events.emit(`${ev}:${now ? 'enter' : 'leave'}`, { id, kind: kind ?? id, player: i });
-    const toast = now ? z.o.toast : z.o.toastLeave;
+    const friendly = z.o.type === 'turf' && this.ctx.chase?.peaceful?.(z.o.id); // a turf a mission made friendly greets instead of warning
+    const toast = friendly ? (now ? 'turf.peace' : null) : now ? z.o.toast : z.o.toastLeave;
     if (toast && !quiet) events.emit('ui:toast', { key: toast });
   }
 

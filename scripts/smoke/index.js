@@ -21,6 +21,7 @@ import { lernbuch } from './lernbuch.js';
 import { parent } from './parent.js';
 import { activities } from './activities.js';
 import { minimap } from './minimap.js';
+import { explore } from './explore.js';
 import { snow } from './snow.js';
 import { ambience } from './ambience.js';
 import { vegetation } from './vegetation.js';
@@ -70,4 +71,4 @@ import { openWorld } from './open-world.js';
 import { fullDay } from './fullday.js';
 import { effects } from './effects.js';
 
-export const scenarios = [rideToSchool, turfChase, chaseLevels, grownups, talk, pedestrians, slingshot, weather, snow, ambience, vegetation, buildings, water, particles, atmosphere, motion, season, effects, critters, prompts, dayClock, language, quality, pause, screenStack, hints, commute, shop, quests, missions, progress, stickers, achievements, lernbuch, parent, activities, minimap, phone, important, uikit, age, audio, music, twoPlayers, characters, skateboard, tricks, skatepark, skates, crowdCleanup, worldDoors, quitAndSecondRun, coopMenu, coopCommute, coopChase, learning, grades, minigames, vehicles, newRides, throwingStick, stick, defense, belts, traffic, driving, hits, karate, school, schoolEvents, dayFlow, zeugnis, home, openWorld, fullDay, interiors, street];
+export const scenarios = [rideToSchool, turfChase, chaseLevels, grownups, talk, pedestrians, slingshot, weather, snow, ambience, vegetation, buildings, water, particles, atmosphere, motion, season, effects, critters, prompts, dayClock, language, quality, pause, screenStack, hints, commute, shop, quests, missions, progress, stickers, achievements, lernbuch, parent, activities, minimap, explore, phone, important, uikit, age, audio, music, twoPlayers, characters, skateboard, tricks, skatepark, skates, crowdCleanup, worldDoors, quitAndSecondRun, coopMenu, coopCommute, coopChase, learning, grades, minigames, vehicles, newRides, throwingStick, stick, defense, belts, traffic, driving, hits, karate, school, schoolEvents, dayFlow, zeugnis, home, openWorld, fullDay, interiors, street];

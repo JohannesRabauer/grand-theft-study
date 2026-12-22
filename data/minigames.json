@@ -1,9 +1,13 @@
 {
-  "_doc": "Minigame registry (AD-20). id: unique, the scene key is MG_<id>. subject: grade ledger subject. durationSeconds: the shared round timer (30-90). rewards: xp and money (cents) for a perfect round; a lesser score earns a share from minRewardShare up. expectedQuestions: the score counts against at least this many questions and effort is the share tried. topics: learning-engine topics. difficultyRange: allowed 1-5 start difficulty. debug: only listed in ?debug sessions (demos and templates). Titles come from i18n minigame.<id>.title. options: minigame-specific tuning (mathe: mix = mode strategy alternate|random|sprint|blocks with first mode and switchAt share of the round, fall = block fall time in ms from baseMs, shortened per engine difficulty level and scaled by timeFactor within min/max, combo = sparkles, celebrateMs = winner cheer, blockMaxChars/keypadMaxDigits = which items fit; deutsch: mix with modes belt|spell, belt = belt travel time in ms from baseMs like fall, beltTags/spellTags = sub-tags of the items per mode, padMaxChars = longest typed word of the letter pad; englisch: mix with modes memory|signs, memoryTags/signTags = sub-tags of the items per mode, cardMaxChars = longest card text, memory = pairs per board of single-pair items, peekMs = how long two unmatched cards stay up, maxFaults/matchFaults = remembered-card mistakes still counted as right for a pair / a whole match item, padMaxChars as in deutsch; erdkunde: mix with modes wo|capital, tags = the sachkunde sub-tags of the pool, fallbackShare = chance that a Hauptstadt-Match question is an unmapped plain choice item; map positions of items live in data/learning/grade3/geo-map.json; science: mix with modes sort|circuit, quizEvery = puzzles in a row before a Quick-Quiz question, litMs = how long a lit bulb stays after a solved circuit, factExtraMs = extra reading time after a wrong answer to an item with a fun fact; musik: combo = sparkles of a streak, celebrateMs = winner cheer, songs/charts/windows live in data/songs.json; kunst: levels = per difficulty grid size, colour count, showMs (memorize time, scaled by the musicArtBonus perk) and decoys (extra palette colours), kinds = weights of the pattern generators, recolor = chance that an icon is recoloured, adapt.downBelow = accuracy under which the next pattern is easier (a perfect copy makes it harder), resultMs = how long the result stays, perfectSparkles, bands = friendly result lines by accuracy). sport: laneW = lane width in px, jump = airborne seconds/cooldown/stamina cost/draw height, surfaces = speed tables of the course floors for the MovementController, layout = course section lengths (px), levels = cones/hurdles/beam length per difficulty, knock = seconds added and speed kept after knocking a cone/hurdle or slipping off the beam, scoring = weights of progress/time/cleanliness/finish bonus and the number of faults that zero cleanliness, par = attributes of the par-time bot and of the slow reference (times from simulated runs of the same movement code), bot = tuning of that simulation bot, bands = friendly result lines by score, messageMs/finishLingerMs = banner time and pause after the last finisher, celebrateMs = winner cheer; karate: combo = sparkles of a streak; the kata, windows and Fokus meter live in data/kata.json and the belts in data/karate.json (story 6.4); learning:false marks the minigames without learning-engine questions (musik, kunst, sport, karate): topics stay empty, the score is the share of notes hit / cells right.",
+  "_doc": "Minigame registry (AD-20). settings: feedbackCorrectMs / feedbackWrongMs = pause after an answer, which confirm, a number key or a tap cuts short after feedbackSkipMs; the time spent on the explanation of a wrong answer lowers the expected number of questions by its share of the round (at most readShareCap), so reading never costs the grade; fastBonusXp per answer quicker than the item's expected time (at most fastBonusCap of them). id: unique, the scene key is MG_<id>. subject: grade ledger subject. durationSeconds: the shared round timer (30-90). rewards: xp and money (cents) for a perfect round; a lesser score earns a share from minRewardShare up. expectedQuestions: the score counts against at least this many questions and effort is the share tried. topics: learning-engine topics. difficultyRange: allowed 1-5 start difficulty. debug: only listed in ?debug sessions (demos and templates). Titles come from i18n minigame.<id>.title. options: minigame-specific tuning (mathe: mix = mode strategy alternate|random|sprint|blocks with first mode and switchAt share of the round, fall = block fall time in ms from baseMs, shortened per engine difficulty level and scaled by timeFactor within min/max, then shortened by fall.streak.perStreak per right answer in a row down to minShare of it (the blocks are judged where they land: the catcher must stand in the right lane, confirm lets them drop fast), combo = sparkles, celebrateMs = winner cheer, blockMaxChars/keypadMaxDigits = which items fit; deutsch: mix with modes belt|spell, belt = belt travel time in ms from baseMs like fall, beltTags/spellTags = sub-tags of the items per mode, padMaxChars = longest typed word of the letter pad; englisch: mix with modes memory|signs, memoryTags/signTags = sub-tags of the items per mode, cardMaxChars = longest card text, memory = pairs per board of single-pair items, peekMs = how long two unmatched cards stay up, maxFaults/matchFaults = remembered-card mistakes still counted as right for a pair / a whole match item, padMaxChars as in deutsch; erdkunde: mix with modes wo|capital, tags = the sachkunde sub-tags of the pool, fallbackShare = chance that a Hauptstadt-Match question is an unmapped plain choice item; map positions of items live in data/learning/grade3/geo-map.json; science: mix with modes sort|circuit, quizEvery = puzzles in a row before a Quick-Quiz question, litMs = how long a lit bulb stays after a solved circuit, factExtraMs = extra reading time after a wrong answer to an item with a fun fact; musik: combo = sparkles of a streak, celebrateMs = winner cheer, songs/charts/windows live in data/songs.json; kunst: levels = per difficulty grid size, colour count, showMs (memorize time, scaled by the musicArtBonus perk) and decoys (extra palette colours), kinds = weights of the pattern generators, recolor = chance that an icon is recoloured, adapt.downBelow = accuracy under which the next pattern is easier (a perfect copy makes it harder), resultMs = how long the result stays, perfectSparkles, bands = friendly result lines by accuracy). sport: laneW = lane width in px, jump = airborne seconds/cooldown/stamina cost/draw height, surfaces = speed tables of the course floors for the MovementController, layout = course section lengths (px), levels = cones/hurdles/beam length per difficulty, knock = seconds added and speed kept after knocking a cone/hurdle or slipping off the beam, scoring = weights of progress/time/cleanliness/finish bonus and the number of faults that zero cleanliness, par = attributes of the par-time bot and of the slow reference (times from simulated runs of the same movement code), bot = tuning of that simulation bot, bands = friendly result lines by score, messageMs/finishLingerMs = banner time and pause after the last finisher, celebrateMs = winner cheer; karate: combo = sparkles of a streak; the kata, windows and Fokus meter live in data/kata.json and the belts in data/karate.json (story 6.4); learning:false marks the minigames without learning-engine questions (musik, kunst, sport, karate): topics stay empty, the score is the share of notes hit / cells right.",
   "settings": {
     "countdownSeconds": 2,
     "feedbackCorrectMs": 700,
-    "feedbackWrongMs": 2400,
+    "feedbackWrongMs": 1600,
+    "feedbackSkipMs": 500,
+    "readShareCap": 0.5,
+    "fastBonusXp": 1,
+    "fastBonusCap": 10,
     "minRewardShare": 0.2,
     "quitEffortCap": 0.2,
     "warnSeconds": 10,
@@ -54,7 +58,7 @@
       "expectedQuestions": 9,
       "options": {
         "mix": { "strategy": "alternate", "first": "random", "switchAt": 0.5 },
-        "fall": { "baseMs": 9000, "perLevel": 0.06, "minMs": 5000, "maxMs": 16000 },
+        "fall": { "baseMs": 9000, "perLevel": 0.06, "minMs": 5000, "maxMs": 16000, "streak": { "perStreak": 0.07, "minShare": 0.55 } },
         "combo": { "from": 3, "sparkleBase": 8, "sparklePerStreak": 3, "sparkleMax": 30 },
         "celebrateMs": 1800,
         "blockMaxChars": 8,
@@ -73,7 +77,7 @@
       "expectedQuestions": 11,
       "options": {
         "mix": { "strategy": "alternate", "first": "random", "switchAt": 0.5 },
-        "belt": { "baseMs": 8000, "perLevel": 0.06, "minMs": 4500, "maxMs": 14000 },
+        "belt": { "baseMs": 8000, "perLevel": 0.06, "minMs": 4500, "maxMs": 14000, "streak": { "perStreak": 0.07, "minShare": 0.55 } },
         "beltTags": ["artikel"],
         "spellTags": ["rechtschreibung", "wortarten", "mehrzahl", "gegenteile", "satzzeichen"],
         "combo": { "from": 3, "sparkleBase": 8, "sparklePerStreak": 3, "sparkleMax": 30 },
@@ -96,7 +100,7 @@
         "memoryTags": ["vokabeln", "hoeren", "signs"],
         "signTags": ["signs"],
         "cardMaxChars": 14,
-        "memory": { "pairs": 4, "peekMs": 1100, "maxFaults": 1, "matchFaults": 2 },
+        "memory": { "pairs": 4, "showMs": 1600, "peekMs": 700, "maxFaults": 1, "matchFaults": 2 },
         "combo": { "from": 3, "sparkleBase": 8, "sparklePerStreak": 3, "sparkleMax": 30 },
         "celebrateMs": 1800,
         "padMaxChars": 14
@@ -152,6 +156,7 @@
       "expectedQuestions": 40,
       "options": {
         "combo": { "from": 3, "sparkleBase": 6, "sparklePerStreak": 2, "sparkleMax": 22 },
+        "stray": { "every": 3 },
         "celebrateMs": 1800
       }
     },
@@ -221,7 +226,7 @@
           "beam": { "sec": 0.7, "speed": 0.7 }
         },
         "scoring": { "progress": 0.3, "time": 0.4, "clean": 0.2, "finish": 0.1, "faultCap": 6 },
-        "par": { "attrs": { "tempo": 8, "ausdauer": 8 }, "slow": { "attrs": { "tempo": 5, "ausdauer": 5 }, "factor": 1.1 } },
+        "par": { "attrs": { "tempo": 8, "ausdauer": 8 }, "own": { "factor": 1.05, "slowRatio": 1.5 }, "slow": { "attrs": { "tempo": 5, "ausdauer": 5 }, "factor": 1.1 } },
         "bot": { "sprintFrom": 0.7, "sprintUntil": 0.1, "coneLook": 80, "jumpLeadSec": 0.2, "steer": 10 },
         "bands": [
           { "min": 0.85, "key": "great" },

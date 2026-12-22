@@ -68,6 +68,8 @@ export class Tally {
     this.streak = 0;
     this.bestStreak = 0;
     this.byTopic = {};
+    this.fast = 0; // right answers given faster than the item's expected time (cosmetic "fast!" bonus)
+    this.readMs = 0; // round time spent looking at the explanation of a wrong answer: it does not count against the score
   }
 
   record(ok, ms, hints, topic) {
@@ -85,7 +87,10 @@ export class Tally {
 
 // One player's score (0-1) and effort (0-1). The score counts against at least `expected` questions, so a few lucky
 // answers in a timed round are not a full score; quitting early keeps that rule and caps the effort (never a shaming 6).
-export function playerResult(tally, { expected, quit, quitEffortCap }) {
+// Time spent reading the explanation of a wrong answer (tally.readMs of the round's durationMs, at most `readCap` of it)
+// lowers the expected number by its share: learning from a mistake must not cost the grade a second time.
+export function playerResult(tally, { expected: full, quit, quitEffortCap, durationMs = 0, readCap = 0.5 }) {
+  const expected = durationMs > 0 && tally.readMs > 0 ? Math.max(1, full * (1 - clamp(tally.readMs / durationMs, 0, readCap))) : full;
   const score = tally.total ? clamp(tally.correct / Math.max(tally.total, expected), 0, 1) : 0;
   const tried = clamp(tally.total / expected, 0, 1);
   return {
@@ -94,7 +99,7 @@ export function playerResult(tally, { expected, quit, quitEffortCap }) {
     correct: tally.correct,
     total: tally.total,
     hintsUsed: tally.hints,
-    stats: { bestStreak: tally.bestStreak, avgMs: tally.total ? Math.round(tally.msSum / tally.total) : 0, byTopic: tally.byTopic }
+    stats: { bestStreak: tally.bestStreak, fast: tally.fast ?? 0, avgMs: tally.total ? Math.round(tally.msSum / tally.total) : 0, byTopic: tally.byTopic }
   };
 }
 
@@ -113,9 +118,11 @@ export const meanGrade = grades => Math.round(grades.reduce((a, b) => a + b, 0) 
 export function buildResult({ def, cfg, players, tallies, ms, quit, difficulty, gradeFn }) {
   const expected = def.expectedQuestions;
   const perPlayer = players.map((index, i) => {
-    const r = playerResult(tallies[i], { expected, quit, quitEffortCap: cfg.quitEffortCap });
+    const r = playerResult(tallies[i], { expected, quit, quitEffortCap: cfg.quitEffortCap, durationMs: def.durationSeconds * 1000, readCap: cfg.readShareCap });
     const g = gradeFn(index, { score: r.score, effort: r.effort, difficulty });
-    return { player: index, ...r, grade: g.grade, ...rewardFor(def.rewards, r.score, quit, cfg.minRewardShare) };
+    const reward = rewardFor(def.rewards, r.score, quit, cfg.minRewardShare);
+    if (!quit) reward.xp += Math.min(r.stats.fast, cfg.fastBonusCap ?? 0) * (cfg.fastBonusXp ?? 0); // the "fast!" answers: a little extra XP
+    return { player: index, ...r, grade: g.grade, ...reward };
   });
   const sum = key => perPlayer.reduce((a, p) => a + p[key], 0);
   const mean = key => round2(sum(key) / perPlayer.length);
@@ -161,24 +168,31 @@ export const lineFor = (result, bands) => {
 const STICK = 0.5;
 
 // Turns one player's level intent into discrete menu-like steps: dx/dy -1|0|1 on a fresh press of a direction,
-// confirm on a fresh press of jump or interact, pick = the number key pressed this frame (1-4, 0 none). It starts
-// as if everything were held, so a key still down when a round begins does not count. The returned object is reused.
+// confirm on a fresh press of jump, interact or the lone player's confirm key (Enter), pick = the number key pressed this
+// frame (1-4, 0 none). left/right/up/down are the fresh presses per direction: they come from the raw direction levels
+// (intent.dir), so pressing right while left is still held is seen (dx alone would cancel), which the rhythm lanes need.
+// It starts as if everything were held, so a key still down when a round begins does not count. The returned object is reused.
 export class ChoiceCursor {
   constructor() {
     this.held = { up: true, down: true, left: true, right: true, confirm: true };
-    this.out = { dx: 0, dy: 0, confirm: false, pick: 0 };
+    this.out = { dx: 0, dy: 0, confirm: false, pick: 0, left: false, right: false, up: false, down: false };
   }
 
   read(intent) {
     const { held, out } = this;
     const m = intent.move;
-    const up = m.y < -STICK;
-    const down = m.y > STICK;
-    const left = m.x < -STICK;
-    const right = m.x > STICK;
-    const confirm = intent.jump || intent.interact;
-    out.dy = (down && !held.down ? 1 : 0) - (up && !held.up ? 1 : 0);
-    out.dx = (right && !held.right ? 1 : 0) - (left && !held.left ? 1 : 0);
+    const d = intent.dir;
+    const up = m.y < -STICK || !!d?.up;
+    const down = m.y > STICK || !!d?.down;
+    const left = m.x < -STICK || !!d?.left;
+    const right = m.x > STICK || !!d?.right;
+    const confirm = intent.jump || intent.interact || !!intent.confirm;
+    out.up = up && !held.up;
+    out.down = down && !held.down;
+    out.left = left && !held.left;
+    out.right = right && !held.right;
+    out.dy = (out.down ? 1 : 0) - (out.up ? 1 : 0);
+    out.dx = (out.right ? 1 : 0) - (out.left ? 1 : 0);
     out.confirm = confirm && !held.confirm;
     out.pick = intent.answer ?? 0;
     held.up = up;

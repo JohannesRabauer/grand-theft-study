@@ -13,6 +13,16 @@
     { "id": "friend-tram", "from": "friend", "on": "tram:unlocked" },
     { "id": "bully-seen", "from": "bully", "on": "chase:level", "min": { "level": 1 }, "perDay": true },
     { "id": "bully-lookout", "from": "bully", "on": "lookout:spotted", "perDay": true },
-    { "id": "bully-caught", "from": "bully", "on": "bully:caught-contact", "perDay": true }
+    { "id": "bully-caught", "from": "bully", "on": "bully:caught-contact", "perDay": true },
+    { "id": "friend-star", "from": "friend", "on": "star:found" },
+    { "id": "mom-stars", "from": "mom", "on": "star:milestone", "match": { "n": 10 } },
+    { "id": "bully-skatepark", "from": "bully", "on": "explore:district", "match": { "id": "skatepark" } },
+    { "id": "friend-ufer", "from": "friend", "on": "explore:district", "match": { "id": "ufer" } },
+    { "id": "friend-markt", "from": "friend", "on": "explore:district", "match": { "id": "markt" } },
+    { "id": "friend-rank-explorer", "from": "friend", "on": "rank:up", "match": { "rank": "explorer" } },
+    { "id": "friend-rank-townkid", "from": "friend", "on": "rank:up", "match": { "rank": "townkid" } },
+    { "id": "friend-rank-pathfinder", "from": "friend", "on": "rank:up", "match": { "rank": "pathfinder" } },
+    { "id": "friend-rank-hero", "from": "friend", "on": "rank:up", "match": { "rank": "hero" } },
+    { "id": "bully-fest", "from": "bully", "on": "mission:done", "match": { "id": "stadtfest" } }
   ]
 }

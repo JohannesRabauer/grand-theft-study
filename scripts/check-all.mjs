@@ -15,6 +15,7 @@ checks.push('check-hints.mjs');
 checks.push('check-commute.mjs');
 checks.push('check-shop.mjs');
 checks.push('check-quests.mjs');
+checks.push('check-explore.mjs');
 checks.push('check-school-events.mjs');
 checks.push('check-zeugnis.mjs');
 checks.push('check-progress.mjs');

@@ -2,18 +2,19 @@ import { DuelMinigame } from './DuelMinigame.js';
 import { QuestionPanel } from './ui/QuestionPanel.js';
 import { GermanyMap } from './ui/GermanyMap.js';
 import { resolveGeo, stepTarget, nearest } from './geoCore.js';
-import { MODES, comboSparkles, inPool, layoutFor, makePlan, modeAt, plainable, resolveTargets } from './erdkundeCore.js';
+import { MODES, inPool, layoutFor, makePlan, modeAt, plainable, resolveTargets } from './erdkundeCore.js';
 import { uiText } from '../ui/uiKit.js';
 
-const CHALK = { frame: 0x2f5d46, frameAlpha: 0.97 };
+const CHALK = { frame: 0x2f5d46, frameAlpha: 0.97, accent: 0xffa94d, glyph: 'N' };
 const BACK_EDGE = 0x8b5a2b;
 
 // The Erdkunde minigame (story 4.4), one id with two modes picked per run by data/minigames.json options.mix. The map is
 // the stylised Germany of ui/GermanyMap.js (data/maps-geo/germany.json); the Sachkunde items come from
 // ctx.learning.next('sachkunde', { filter }) and are tied to the map by data/learning/grade3/geo-map.json.
 //   wo       "Wo liegt ...?": the question is shown above a big map and the player taps the state (or river) it asks for;
-//            with the cursor, arrows jump from state to state and confirm picks. Items whose right answer is the name of
-//            the mapped target.
+//            with the cursor, arrows jump from state to state and confirm picks; the mouse outlines the state under it.
+//            After the answer the names of the right (and of the picked) target stand on the map. Items whose right
+//            answer is the name of the mapped target.
 //   capital  "Hauptstadt-Match": the state is highlighted on the map and the capital is chosen in the chalkboard
 //            QuestionPanel (answer buttons); the capital dot appears with its name afterwards. Items whose right answer is
 //            the capital of the mapped state. Now and then (options.fallbackShare) an unmapped geo/karte choice item
@@ -44,6 +45,9 @@ export class ErdkundeGame extends DuelMinigame {
       slot.panel.onChoose = (index, hints) => this.answerChoice(slot, index, hints);
       slot.map = new GermanyMap(this, this.geo, { depth: 14 });
       slot.map.onTap = id => this.tapMap(slot, id);
+      slot.map.onHover = id => this.hoverMap(slot, id);
+      const name = color => uiText(this, 0, 0, '', { fontFamily: 'monospace', fontSize: '8px', fontStyle: 'bold', color, stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(19).setVisible(false);
+      slot.names = [name('#b2f2a5'), name('#ffd27a')]; // the right target, the picked one
       slot.question = uiText(this, rect.x + 6, rect.y + 4, '', { fontFamily: 'monospace', fontSize: rect.w > 300 ? '12px' : '10px', color: '#ffffff', wordWrap: { width: rect.w - 12 }, lineSpacing: 2 }).setDepth(16);
       slot.note = uiText(this, rect.x, rect.y, '', { fontFamily: 'monospace', fontSize: rect.w > 300 ? '10px' : '8px', color: '#9be58f' }).setDepth(16);
       slot.tag = uiText(this, rect.x + rect.w / 2, 20, '', { fontFamily: 'monospace', fontSize: '8px', color: '#9fd0ff' }).setOrigin(0.5).setDepth(20);
@@ -101,6 +105,7 @@ export class ErdkundeGame extends DuelMinigame {
     slot.shownAt = this.clock.elapsedMs;
     slot.fb = null;
     slot.picked = null;
+    for (const n of slot.names) n.setVisible(false);
     slot.map.clear();
     if (mode === 'capital') {
       if (slot.target) slot.map.setHighlight(slot.target.target, 'focus');
@@ -155,6 +160,22 @@ export class ErdkundeGame extends DuelMinigame {
 
   // ---- 'wo': taps and the cursor ----
 
+  // The mouse over the map moves the cursor there.
+  hoverMap(slot, id) {
+    if (!id || slot.mode !== 'wo' || slot.locked || this.over || !this.live || id === slot.sel) return;
+    slot.sel = id;
+    slot.map.setHover(id);
+  }
+
+  // Writes the name of a target onto the map (kept inside the player's area).
+  nameAt(slot, label, id, dy) {
+    const a = slot.map.anchorOf(id);
+    const { rect } = slot;
+    label.setText(this.geo.byId[id].name).setVisible(true);
+    const half = label.width / 2 + 2;
+    label.setPosition(Math.min(rect.x + rect.w - half, Math.max(rect.x + half, a.ax)), a.ay + dy);
+  }
+
   tapMap(slot, id) {
     if (id && slot.mode === 'wo' && !slot.locked && !this.over && this.live) this.answerMap(slot, id);
   }
@@ -170,6 +191,8 @@ export class ErdkundeGame extends DuelMinigame {
     if (!ok) map.setHighlight(id, 'soft');
     map.setHighlight(target.target, 'good');
     if (target.what === 'rivers') map.drawRiver(target.target);
+    this.nameAt(slot, slot.names[0], target.target, -5);
+    if (!ok) this.nameAt(slot, slot.names[1], id, 14);
     slot.fb = fb;
     this.showNote(slot);
     this.settle(slot, ok, { x: slot.map.anchorOf(target.target).ax, y: slot.map.anchorOf(target.target).ay });
@@ -197,11 +220,8 @@ export class ErdkundeGame extends DuelMinigame {
 
   // The pause before the next question and the sparkles of a right answer.
   settle(slot, ok, at) {
-    const { cfg, opts } = this;
+    const { cfg } = this;
     slot.wait = ok ? cfg.feedbackCorrectMs : cfg.feedbackWrongMs;
-    if (!ok) return;
-    const streak = slot.tally.streak;
-    const label = streak >= opts.combo.from ? this.ctx.t('minigame.erdkunde.combo', { n: streak }) : '+1';
-    this.pop.pop(at.x, at.y, label, { sparkle: comboSparkles(streak, opts.combo) });
+    if (ok) this.popRight(slot, at);
   }
 }

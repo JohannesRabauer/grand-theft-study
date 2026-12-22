@@ -15,11 +15,13 @@ export class ScorePop {
     this.fx.emitter.setDepth(depth - 1);
   }
 
-  pop(x, y, str, { color = '#ffe14d', sparkle = 0 } = {}) {
+  // `size`: font size in px (a growing combo); the text also jumps in a little bigger and settles.
+  pop(x, y, str, { color = '#ffe14d', sparkle = 0, size = 12 } = {}) {
     const text = this.texts[this.next];
     this.next = (this.next + 1) % POOL;
     this.scene.tweens.killTweensOf(text);
-    text.setText(str).setColor(color).setPosition(x, y).setAlpha(1).setVisible(true);
+    text.setText(str).setColor(color).setFontSize(size).setPosition(x, y).setAlpha(1).setScale(1.5).setVisible(true);
+    this.scene.tweens.add({ targets: text, scale: 1, duration: 180, ease: 'Back.easeOut' });
     this.scene.tweens.add({ targets: text, y: y - 22, alpha: 0, duration: 800, ease: 'Quad.easeOut', onComplete: () => text.setVisible(false) });
     if (sparkle > 0) this.fx.burst(x, y, sparkle);
   }

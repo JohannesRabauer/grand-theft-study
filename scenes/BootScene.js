@@ -19,6 +19,7 @@ import { makeBuildingAtlas } from './BuildingArt.js';
 import { makeStreetAtlas } from './StreetArt.js';
 import { makeInteriorAtlas } from './InteriorProps.js';
 import { setInteriorRooms } from './InteriorArt.js';
+import { makeExploreArt } from './ExploreArt.js';
 import { makeCosmeticArt } from './CosmeticArt.js';
 import { makeExpansionArt } from './ExpansionArt.js';
 
@@ -76,6 +77,7 @@ export class BootScene extends Phaser.Scene {
     this.load.json('hints', 'data/hints.json');
     this.load.json('commute', 'data/commute.json');
     this.load.json('missions', 'data/missions.json');
+    this.load.json('explore', 'data/explore.json');
     this.load.json('school-events', 'data/school-events.json');
     this.load.json('dayflow', 'data/dayflow.json');
     this.load.json('xp', 'data/xp.json');
@@ -150,6 +152,7 @@ export class BootScene extends Phaser.Scene {
     makeBusArt(this, res.scale);
     makeVehicleArt(this, res.scale);
     makeExpansionArt(this, res.scale, this.cache.json.get('grab')); // the road vehicles in their paint colours
+    makeExploreArt(this, res.scale); // hidden stars and mission-giver marks
     makeCosmeticArt(this, res.scale); // story 10.1: hats and rings from the shop
     setInteriorRooms(this.cache.json.get('interiors').rooms); // the walked paths wear the floors of the interiors
     makeEnvArt(this, tiles, this.cache.json.get('map-town').tileSize * res.scale, this.cache.json.get('street')); // AD-30: edges, shores, fences, trunks, tufts

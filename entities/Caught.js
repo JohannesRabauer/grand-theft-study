@@ -7,6 +7,8 @@
 // playing, next to the sibling instead, so the shared camera and tether never end up stuck). The world freezes only while EVERY player is caught
 // (always, with one player); otherwise the other keeps playing. Emits `player:caught` { player, lost, money } (cents) and
 // `player:respawn` { player, x, y }.
+import { knownStop } from '../services/commuteLogic.js';
+
 export class Caught {
   constructor(scene, ctx, cfg, rides) {
     this.scene = scene;
@@ -54,6 +56,27 @@ export class Caught {
     }
   }
 
+  // The known tram stop nearest to where the kid was caught, if it is at least `safeStopSaves` tiles nearer than home.
+  safeStop(player, hx, hy) {
+    const { ctx, scene } = this;
+    const saves = this.cfg.safeStopSaves;
+    const tram = scene.cache.json.get('commute')?.tram;
+    if (!saves || !tram || ctx.map.indoor) return null;
+    const ts = ctx.map.tileSize;
+    const flags = ctx.state.shared.flags;
+    const home = Math.hypot(player.x - hx, player.y - hy);
+    let best = null;
+    let bestD = home - saves * ts;
+    for (const o of ctx.map.objects) {
+      if (o.type !== 'tram-stop' || !knownStop(tram, flags, o.id)) continue;
+      const sx = (o.x + 0.5) * ts;
+      const sy = (o.y + 0.5) * ts;
+      const d = Math.hypot(player.x - sx, player.y - sy);
+      if (d < bestD) { bestD = d; best = { x: sx, y: sy }; }
+    }
+    return best;
+  }
+
   respawn(index) {
     const { ctx, scene } = this;
     const player = ctx.players[index];
@@ -62,6 +85,10 @@ export class Caught {
     const off = coop ? scene.zoomCfg.coop.spawnOffsets[index] : [0, 0];
     let x = this.home.x + off[0];
     let y = this.home.y + off[1];
+    // Far from home (the riverside, the market): the kid comes back at the nearest tram stop the family knows, when that
+    // saves a long walk (data/chase.json caught.safeStopSaves, in tiles), so a catch out there does not end the trip.
+    const stop = this.safeStop(player, x, y);
+    if (stop) { x = stop.x + off[0]; y = stop.y + off[1]; }
     // Co-op: one shared camera and a tether. When home is far from the sibling who is still playing, the view could
     // not show both and the pair got stuck, so the caught player comes back right next to the sibling instead.
     const mate = coop ? ctx.players.find(p => p.index !== index && p.alive && !p.pinned) : null;
@@ -75,6 +102,7 @@ export class Caught {
       rejoined = true;
     }
     player.teleport(x, y);
+    if (stop && !rejoined) ctx.events.emit('ui:toast', { key: 'caught.safe' });
     if (!coop) scene.cameras.main.centerOn(x, y); // with two players the rig eases the view over
     ctx.particles.emit('dust', x, y, { count: 14 });
     this.slots[index].active = false;

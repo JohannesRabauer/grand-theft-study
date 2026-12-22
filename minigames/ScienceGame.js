@@ -3,7 +3,7 @@ import { QuestionPanel } from './ui/QuestionPanel.js';
 import { SortLab } from './ui/SortLab.js';
 import { CircuitBoard } from './ui/CircuitBoard.js';
 import { pickCell, solved } from './circuitCore.js';
-import { MODES, binOf, circuitable, comboSparkles, kindFor, layoutFor, makePlan, misplaced, modeAt, puzzleFix, quizzable, shuffle, sortSet, sortable, stepBin } from './scienceCore.js';
+import { MODES, binOf, circuitable, kindFor, layoutFor, makePlan, misplaced, modeAt, puzzleFix, quizzable, shuffle, sortSet, sortable, stepBin } from './scienceCore.js';
 import { uiText } from '../ui/uiKit.js';
 
 const WALL = 0x2c4f55;
@@ -17,7 +17,9 @@ const MAX_WRONG_LINES = 3;
 // Quick-Quiz questions between the puzzles so the whole topic is covered. Items come from ctx.learning.next('science', { filter }).
 //   sort     "Sortier-Labor": the items of a sort task (or the left sides of a match task, bins = the right sides) arrive
 //            one by one as lab cards; the player drags a card into a test-tube bin, taps a bin, or uses the cursor (left/right
-//            + confirm) or the number keys. After the last item the engine's isCorrect judges the whole set at once.
+//            + confirm) or the number keys. Every card is answered at once (sound, flash, where it belongs) and counts in
+//            the score; after the last item the engine's isCorrect judges the whole set once (slot.loose counts the
+//            cards before it, which the engine does not hear about one by one).
 //   circuit  "Stromkreis-Tüftler": a drawn loop with a dark bulb (circuitCore.js solves it); the player picks the part that
 //            stops the current (cursor, number keys or tap). A needed repair is applied; with the last one the bulb lights
 //            up. A part that works already ends the puzzle: a gentle line says why the current still cannot flow and the
@@ -47,11 +49,13 @@ export class ScienceGame extends DuelMinigame {
       slot.lab.onHint = () => this.useHint(slot);
       slot.board = new CircuitBoard(this, ctx, rect);
       slot.board.onPick = i => this.pickPart(slot, i);
-      slot.panel = new QuestionPanel(this, ctx, layoutFor(rect, 'quiz').panel, { frame: 0x1d3b44, frameAlpha: 0.97, edge: 0x4dabf7 });
+      slot.panel = new QuestionPanel(this, ctx, layoutFor(rect, 'quiz').panel, { frame: 0x1d3b44, frameAlpha: 0.97, edge: 0x4dabf7, accent: 0x51cf66, glyph: '?' });
       slot.panel.showFact = true;
-      slot.panel.note.setMaxLines(9);
       slot.panel.onChoose = (index, hints) => this.answerQuiz(slot, index, hints);
-      slot.note = uiText(this, rect.x + 6, rect.y, '', { fontFamily: 'monospace', fontSize: rect.w > 300 ? '9px' : '8px', color: '#9be58f', wordWrap: { width: rect.w - 12 }, maxLines: 9 }).setDepth(16);
+      slot.noteSize = rect.w > 300 ? 9 : 8;
+      slot.note = uiText(this, rect.x + 6, rect.y, '', { fontFamily: 'monospace', fontSize: `${slot.noteSize}px`, color: '#9be58f', wordWrap: { width: rect.w - 12 } }).setDepth(16);
+      slot.loose = 0;
+      slot.cardAt = 0;
       slot.tag = uiText(this, rect.x + rect.w / 2, 20, '', { fontFamily: 'monospace', fontSize: '8px', color: '#9fd0ff' }).setOrigin(0.5).setDepth(20);
       slot.kind = null;
       slot.since = 0; // puzzles since the last Quick-Quiz
@@ -193,6 +197,7 @@ export class ScienceGame extends DuelMinigame {
     slot.lab.show(slot.set, slot.view.q);
     slot.lab.setCard(slot.set, slot.order[0]);
     slot.lab.setHint(this.hintsLeft(slot) > 0);
+    slot.cardAt = this.clock.elapsedMs;
     slot.locked = false;
   }
 
@@ -210,27 +215,39 @@ export class ScienceGame extends DuelMinigame {
   dropBin(slot, b) {
     if (slot.locked || slot.kind !== 'sort' || this.over || !this.live) return;
     const item = slot.order[slot.pos];
+    const right = binOf(slot.set, item) === b;
+    const ms = this.clock.elapsedMs - slot.cardAt;
+    const r = slot.lab.binRects[b];
+    slot.cardAt = this.clock.elapsedMs;
     slot.resp[item] = slot.set.cats[b].id;
     slot.lab.place(b);
     slot.pos++;
-    if (slot.pos < slot.order.length) { slot.lab.setCard(slot.set, slot.order[slot.pos]); return; }
-    slot.lab.setCard(slot.set, null);
-    this.finishSort(slot);
+    const last = slot.pos >= slot.order.length;
+    if (!right) slot.bad.push(item);
+    if (last) {
+      slot.lab.setCard(slot.set, null);
+      this.finishSort(slot);
+    } else slot.loose++;
+    // every card counts and answers at once
+    this.countResult(slot, right, ms, slot.q.meta?.topic ?? slot.q.topic, 0);
+    this.juice(slot, right, ms, 0);
+    if (right) this.popRight(slot, { x: r.x + r.w / 2, y: r.y });
+    if (!last) { slot.lab.setCard(slot.set, slot.order[slot.pos]); this.showNote(slot); return; }
+    this.showNote(slot);
+    this.pause(slot, slot.fb.ok);
   }
 
+  // The engine judges the whole set once.
   finishSort(slot) {
     const { ctx } = this;
-    const { rect } = slot;
     slot.locked = true;
     const ok = ctx.learning.isCorrect(slot.q, slot.resp);
     slot.bad = misplaced(slot.set, slot.resp);
-    slot.fb = this.record(slot, slot.q, ok, this.clock.elapsedMs - slot.shownAt, slot.hints);
+    slot.fb = ctx.learning.answer(slot.q, ok, this.clock.elapsedMs - slot.shownAt, { player: slot.index, hintsUsed: slot.hints });
     const flags = slot.set.cats.map(() => false);
     for (const i of slot.bad) flags[slot.set.cats.findIndex(c => c.id === slot.resp[i])] = true;
     slot.lab.setHint(false);
     slot.lab.reveal(flags);
-    this.showNote(slot);
-    this.settle(slot, ok, { x: rect.x + rect.w / 2, y: slot.lab.home.y });
   }
 
   // ---- Stromkreis-Tüftler ----
@@ -288,6 +305,7 @@ export class ScienceGame extends DuelMinigame {
     const lines = [];
     if (slot.kind === 'sort' && !fb) {
       if (slot.hints > 0) lines.push(ctx.t('minigame.hintLine', { hint: view.hints[slot.hints - 1] }));
+      if (slot.bad.length) { const i = slot.bad[slot.bad.length - 1]; lines.push(ctx.t('minigame.science.belongs', { item: slot.set.items[i].text, bin: slot.set.cats[binOf(slot.set, i)].label })); }
     } else if (slot.kind === 'circuit' && !fb) {
       if (slot.fixed.length) lines.push(ctx.t('minigame.science.circuit.partial'));
     } else if (fb) {
@@ -302,7 +320,12 @@ export class ScienceGame extends DuelMinigame {
         if (view.fact) lines.push(ctx.t('minigame.fact', { fact: view.fact }));
       }
     }
-    slot.note.setColor(fb && !fb.ok ? '#ffd27a' : fb ? '#9be58f' : '#9fd0ff').setText(lines.join('\n'));
+    // long notes shrink instead of running out of the lab
+    const room = slot.rect.y + slot.rect.h - slot.note.y - 2;
+    let size = slot.noteSize;
+    slot.note.setColor(fb && !fb.ok ? '#ffd27a' : fb ? '#9be58f' : '#9fd0ff').setFontSize(size).setMaxLines(0).setText(lines.join('\n'));
+    while (size > 7 && slot.note.height > room) slot.note.setFontSize(--size);
+    if (slot.note.height > room) slot.note.setMaxLines(Math.max(1, Math.floor(room / (size + 3))));
   }
 
   // The shown name of the part that was picked.
@@ -314,12 +337,13 @@ export class ScienceGame extends DuelMinigame {
 
   // The pause before the next task and the sparkles of a right answer.
   settle(slot, ok, at) {
+    this.pause(slot, ok);
+    if (ok) this.popRight(slot, at);
+  }
+
+  pause(slot, ok) {
     const { cfg, opts } = this;
     const fact = slot.q.fact ? opts.factExtraMs : 0;
     slot.wait = ok ? (slot.kind === 'circuit' ? opts.litMs : cfg.feedbackCorrectMs) : cfg.feedbackWrongMs + fact;
-    if (!ok) return;
-    const streak = slot.tally.streak;
-    const label = streak >= opts.combo.from ? this.ctx.t('minigame.science.combo', { n: streak }) : '+1';
-    this.pop.pop(at.x, at.y, label, { sparkle: comboSparkles(streak, opts.combo) });
   }
 }

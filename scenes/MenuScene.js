@@ -94,7 +94,7 @@ export class MenuScene extends Phaser.Scene {
       });
       rows.push({ items: [{ label: () => t('menu.back'), on: back }] });
       menu = new ButtonMenu(this, t, rows, cx, 90, 40);
-      note(cx, 56, t('menu.slots.title'), { size: 10 });
+      note(cx, 48, t('menu.slots.title'), { size: 10 });
       for (const r of rows) {
         if (!r.row) continue;
         const n = r.row.slot;

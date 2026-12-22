@@ -9,10 +9,14 @@ const NOTE = { good: '#9be58f', soft: '#ffd27a', hint: '#9fd0ff' };
 // from the player's choice cursor (nav), the number keys or a tap or click; the panel only reports the chosen index
 // through onChoose(index, hintsUsed). Only choice items have answer buttons here; typed, match and sort items get
 // their own interaction in their minigames and use the panel for the question text and the feedback (a minigame
-// with its own hint control sets externalHints and calls useHint()). `frame`, `frameAlpha` and `edge` restyle the board.
+// with its own hint control sets externalHints and calls useHint()). `frame`, `frameAlpha` and `edge` restyle the board;
+// `accent` (a colour) adds the subject's strip along the top and `glyph` (one character) its small badge in the corner.
+// The answer buttons are bevelled (lit top edge, shaded bottom edge, a darker number tab), all plain rectangles: no
+// texture is made. Long questions and notes shrink their font to stay inside their space instead of running over.
 export class QuestionPanel {
-  constructor(scene, ctx, rect, { depth = 10, frame = COLORS.frame, frameAlpha = 0.92, edge = null } = {}) {
+  constructor(scene, ctx, rect, { depth = 10, frame = COLORS.frame, frameAlpha = 0.92, edge = null, accent = null, glyph = '' } = {}) {
     this.ctx = ctx;
+    this.scene = scene;
     this.externalHints = false;
     this.showFact = false; // a minigame with fun facts sets it: a wrong answer then also shows the item's `fact`
     this.rect = rect;
@@ -32,6 +36,10 @@ export class QuestionPanel {
     const rowH = big ? 24 : 22;
     const wrap = rect.w - pad * 2;
     const { x, y } = rect;
+    this.fs = fs;
+    this.rowH = rowH;
+    this.wrap = wrap;
+    this.bottom = y + rect.h - 3;
     this.rowsTop = y + 58;
     this.hintY = this.rowsTop + ROWS * (rowH + 3) + 4;
     this.noteY = this.hintY + 22;
@@ -42,15 +50,29 @@ export class QuestionPanel {
     if (edge !== null) back.setStrokeStyle(3, edge);
     this.back = back;
     const font = { fontFamily: 'monospace', color: '#ffffff' };
-    this.question = own(uiText(scene, x + pad, y + 6, '', { ...font, fontSize: `${fs}px`, wordWrap: { width: wrap }, lineSpacing: 2 }).setDepth(depth + 1));
+    this.deco = [];
+    const badge = accent !== null && glyph ? 15 : 0;
+    if (accent !== null) {
+      this.deco.push(own(scene.add.rectangle(x + 2, y + 2, rect.w - 4, 3, accent).setOrigin(0).setDepth(depth + 1)));
+      if (badge) {
+        this.deco.push(own(scene.add.rectangle(x + rect.w - pad - 13, y + 8, 13, 13, accent).setOrigin(0).setDepth(depth + 1).setStrokeStyle(1, 0x16161e)));
+        this.deco.push(own(uiText(scene, x + rect.w - pad - 6.5, y + 14.5, glyph, { ...font, fontSize: '9px', fontStyle: 'bold', color: '#16161e' }).setOrigin(0.5).setDepth(depth + 2)));
+      }
+    }
+    this.question = own(uiText(scene, x + pad, y + 8, '', { ...font, fontSize: `${fs}px`, wordWrap: { width: wrap - badge }, lineSpacing: 2 }).setDepth(depth + 1));
     this.rows = [];
     for (let i = 0; i < ROWS; i++) {
       const top = this.rowsTop + i * (rowH + 3);
       const bg = own(scene.add.rectangle(x + pad, top, wrap, rowH, COLORS.row).setOrigin(0).setDepth(depth + 1).setInteractive({ useHandCursor: true }));
+      const bevel = [
+        own(scene.add.rectangle(x + pad, top, wrap, 1, 0xffffff, 0.2).setOrigin(0).setDepth(depth + 1.5)),
+        own(scene.add.rectangle(x + pad, top + rowH - 2, wrap, 2, 0x000000, 0.3).setOrigin(0).setDepth(depth + 1.5)),
+        own(scene.add.rectangle(x + pad, top, 16, rowH, 0x000000, 0.22).setOrigin(0).setDepth(depth + 1.5))
+      ];
       const text = own(uiText(scene, x + pad + 6, top + rowH / 2, '', { ...font, fontSize: `${fs - 1}px` }).setOrigin(0, 0.5).setDepth(depth + 2));
       bg.on('pointerover', () => this.hover(i));
       bg.on('pointerdown', () => this.tap(i));
-      this.rows.push({ bg, text });
+      this.rows.push({ bg, text, bevel });
     }
     const hintBg = own(scene.add.rectangle(x + pad, this.hintY, wrap, 18, COLORS.hint).setOrigin(0).setDepth(depth + 1).setInteractive({ useHandCursor: true }));
     const hintText = own(uiText(scene, x + rect.w / 2, this.hintY + 9, '', { ...font, fontSize: `${fs - 2}px` }).setOrigin(0.5).setDepth(depth + 2));
@@ -91,12 +113,17 @@ export class QuestionPanel {
 
   render() {
     const { ctx, view } = this;
-    this.question.setText(this.message ? ctx.t(this.message.key, this.message.params) : view.q);
+    this.fit(this.question, this.message ? ctx.t(this.message.key, this.message.params) : view.q, this.fs, this.rowsTop - this.rect.y - 10);
+    for (const d of this.deco) d.setVisible(true);
     const n = this.answerCount;
     this.rows.forEach((r, i) => {
       r.bg.setVisible(i < n);
       r.text.setVisible(i < n);
-      if (i < n) r.text.setText(`${i + 1}  ${view.answers[i].text}`);
+      for (const b of r.bevel) b.setVisible(i < n);
+      if (i >= n) return;
+      const label = `${i + 1}  ${view.answers[i].text}`;
+      r.text.setFontSize(label.includes('\n') ? this.fs - 3 : this.fs - 1).setScale(1).setText(label);
+      r.text.setScale(Math.min(1, (this.wrap - 10) / r.text.width));
     });
     const hint = this.hasHintButton;
     this.hint.bg.setVisible(hint);
@@ -104,6 +131,13 @@ export class QuestionPanel {
     if (hint) this.hint.text.setText(ctx.t('minigame.hint', { n: this.hintsLeft }));
     this.renderNote();
     this.paint();
+  }
+
+  // Sets a text and shrinks its font (down to 7 px) until it is at most `maxH` high; what still does not fit is cut by lines.
+  fit(text, str, size, maxH) {
+    text.setFontSize(size).setMaxLines(0).setText(str);
+    while (size > 7 && text.height > maxH) text.setFontSize(--size);
+    if (text.height > maxH) text.setMaxLines(Math.max(1, Math.floor(maxH / (size + 3))));
   }
 
   renderNote() {
@@ -121,7 +155,8 @@ export class QuestionPanel {
     } else if (this.hintsUsed > 0) {
       text = ctx.t('minigame.hintLine', { hint: view.hints[this.hintsUsed - 1] });
     }
-    this.note.setText(text).setColor(color).setY(y);
+    this.note.setColor(color).setY(y);
+    this.fit(this.note, text, this.fs - 2, this.bottom - y);
   }
 
   paint() {
@@ -199,7 +234,8 @@ export class QuestionPanel {
     this.message = null;
     this.locked = true;
     this.question.setText('');
-    for (const r of this.rows) { r.bg.setVisible(false); r.text.setVisible(false); }
+    for (const r of this.rows) { r.bg.setVisible(false); r.text.setVisible(false); for (const b of r.bevel) b.setVisible(false); }
+    for (const d of this.deco) d.setVisible(false);
     this.hint.bg.setVisible(false);
     this.hint.text.setVisible(false);
     this.note.setText('');

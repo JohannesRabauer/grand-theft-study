@@ -2,10 +2,10 @@ import { Minigame } from './Minigame.js';
 import { QuestionPanel } from './ui/QuestionPanel.js';
 import { Keypad } from './ui/Keypad.js';
 import { BeltField } from './ui/BeltField.js';
-import { BINS, LETTER, LetterPadModel, MODES, beltMsFor, beltable, comboSparkles, laneX, makePlan, matchTyped, modeAt, spellable, winnerOf } from './deutschCore.js';
+import { BINS, LETTER, LetterPadModel, MODES, beltMsFor, beltable, laneX, makePlan, matchTyped, modeAt, spellable, winnerOf } from './deutschCore.js';
 import { uiText } from '../ui/uiKit.js';
 
-const CHALK = { frame: 0x2f5d46, frameAlpha: 0.97, edge: 0x8b5a2b };
+const CHALK = { frame: 0x2f5d46, frameAlpha: 0.97, edge: 0x8b5a2b, accent: 0xff6b6b, glyph: 'A' };
 const TYPE_GUARD_MS = 160; // cursor steps right after a physical key press are the letter itself (WASD, F, Enter)
 
 // The Deutsch minigame (story 4.3), one id with two modes picked per run by data/minigames.json options.mix:
@@ -110,7 +110,7 @@ export class DeutschGame extends Minigame {
   // Physical keyboard typing for a single player's typed item: letters (incl. ä ö ü ß), Backspace and Enter.
   onKey(event) {
     const slot = this.slots[0];
-    if (!this.live || this.over || slot.mode !== 'spell' || slot.q?.type !== 'typed' || slot.pad.locked || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!this.live || this.over || this.card || slot.mode !== 'spell' || slot.q?.type !== 'typed' || slot.pad.locked || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Backspace') slot.pad.press('back');
     else if (event.key === 'Enter') slot.pad.press('ok');
     else if (LETTER.test(event.key)) slot.pad.typeChar(event.key);
@@ -136,7 +136,7 @@ export class DeutschGame extends Minigame {
     slot.q = this.nextQuestion(slot, mode);
     slot.shownAt = this.clock.elapsedMs;
     if (mode === 'belt') {
-      slot.belt.show(slot.q, beltMsFor(this.opts.belt, slot.q.meta));
+      slot.belt.show(slot.q, beltMsFor(this.opts.belt, slot.q.meta, slot.tally.streak));
       return;
     }
     slot.panel.externalHints = slot.q.type === 'typed';
@@ -158,7 +158,9 @@ export class DeutschGame extends Minigame {
   nextQuestion(slot, mode) {
     const { opts } = this;
     const tags = mode === 'belt' ? opts.beltTags : opts.spellTags;
-    const fits = mode === 'belt' ? beltable : q => spellable(q, { maxChars: opts.padMaxChars, maxAnswers: 4 });
+    // Two players share one keyboard, so nobody can type there: only answer buttons (the letter pad is for a lone player).
+    const duo = this.slots.length > 1;
+    const fits = mode === 'belt' ? beltable : q => (!duo || q.type === 'choice') && spellable(q, { maxChars: opts.padMaxChars, maxAnswers: 4 });
     // Tags and fit in one engine filter, so a due item that does not fit cannot be returned on every try.
     const q = this.ctx.learning.next('deutsch', { player: slot.index, context: this.context, filter: item => item.tags?.some(t => tags.includes(t)) && fits(item) });
     if (!q) throw new Error(`deutsch: no ${mode} question found`);
@@ -193,14 +195,11 @@ export class DeutschGame extends Minigame {
   // One answer: engine + tally, the view's friendly feedback, the pause before the next question and the sparkles.
   settle(slot, ok, hints, show, at) {
     if (this.over) return;
-    const { cfg, opts } = this;
+    const { cfg } = this;
     const feedback = this.record(slot, slot.q, ok, this.clock.elapsedMs - slot.shownAt, hints);
     show(feedback);
     slot.wait = ok ? cfg.feedbackCorrectMs : cfg.feedbackWrongMs;
-    if (!ok || !at) return;
-    const streak = slot.tally.streak;
-    const label = streak >= opts.combo.from ? this.ctx.t('minigame.deutsch.combo', { n: streak }) : '+1';
-    this.pop.pop(at.x, at.y, label, { sparkle: comboSparkles(streak, opts.combo) });
+    if (ok && at) this.popRight(slot, at);
   }
 
   // Two players: a short gentle cheer for the leader before the result screen. Quitting or leaving ends at once.

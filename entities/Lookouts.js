@@ -42,7 +42,7 @@ export class Lookouts {
     const chase = ctx.chase;
     if (chase.exposed > 0) chase.exposed = Math.max(0, chase.exposed - dt);
     if (!this.spots.length) return;
-    const off = !chase.lvl.enabled || window.SCHULWEG_GAME?.lookoutsOff; // lookoutsOff: test hook, the scripted chase runs have no lookouts
+    const off = !chase.lvl.enabled || window.SCHULWEG_GAME?.lookoutsOff || chase.peaceful?.('skatepark'); // lookoutsOff: test hook, the scripted chase runs have no lookouts
     const c = this.cfg;
     for (const s of this.spots) {
       if (s.calling > 0) s.calling -= dt;

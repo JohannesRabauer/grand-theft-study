@@ -13,6 +13,7 @@ export function createEnv(game, h, assert, savedLang) {
   game.snowOff = true; // the scheduled snow of the winter school window (story 12.1) is switched on by the scenario that tests it
   game.talkOff = true; // the talk-down at levels 1-2 (story 7.5) is switched on by the scenario that tests it
   game.grownupsOff = true; // the janitor, the inspector and the neighbor dog (story 7.4) are switched on by the scenario that tests them
+  game.exploreOff = true; // hidden stars, district discoveries, mission givers and rank rewards pay xp and money: the `explore` scenario switches them on
   game.lookoutsOff = true; // lookouts (story 7.2) are switched on by the scenario that tests them
   game.hintsOff = true; // contextual tips freeze the world until confirmed; the scripted runs switch them off (the `hints` scenario turns them on)
   for (const f of ['footstepsOff', 'dripsOff', 'petalsOff', 'leavesFallOff', 'embersOff', 'motesOff', 'glowOff']) game[f] = true; // the particle overhaul (story 16.11) is switched on by the `particles` scenario

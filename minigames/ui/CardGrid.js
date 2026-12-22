@@ -11,13 +11,16 @@ const BACK = '#3d4f86';
 const EDGE = 0xd9a521;
 
 // The face-down / face-up cards of a MemoryBoard (englischCore.js) in a rectangle: a grid of two rows, 3 or 4 columns. A
-// card shows its word and a tag for its language; matched cards get a green edge and stay up. The cursor is the focused
+// card shows its word and a tag for its language; matched cards get a green edge and stay up. setPreview(true) shows
+// every card face up and locks the grid (the first look at a new board); flipFx(i) is the small turn of a card. The cursor is the focused
 // card (nav: arrows move over the cards still in play, confirm turns the card); a tap turns a card, too. The grid only
 // reports onFlip(index); the game flips the board and calls refresh().
 export class CardGrid {
   constructor(scene, ctx, rect, { depth = 11 } = {}) {
     this.ctx = ctx;
+    this.scene = scene;
     this.rect = rect;
+    this.preview = false;
     this.board = null;
     this.focus = 0;
     this.locked = true;
@@ -66,12 +69,32 @@ export class CardGrid {
       c.tag.setText(i < n ? SIDE[board.cards[i].side].tag : '');
     });
     this.locked = false;
+    this.preview = false;
     this.focus = 0;
     this.refresh();
   }
 
+  // The first look: every card face up, nothing can be turned.
+  setPreview(on) {
+    if (!this.board) return;
+    this.preview = on;
+    this.locked = on;
+    this.refresh();
+    if (!on) for (let i = 0; i < this.board.cards.length; i++) this.flipFx(i);
+  }
+
+  // The turn of card i: it unfolds quickly (skipped when UI animations are off).
+  flipFx(i) {
+    const c = this.cards[i];
+    if (!c || this.scene.game.uiAnimOff) return;
+    this.scene.tweens.killTweensOf(c.bg);
+    c.bg.setScale(0.15, 1);
+    this.scene.tweens.add({ targets: c.bg, scaleX: 1, duration: 130, ease: 'Quad.easeOut' });
+  }
+
   hide() {
     this.locked = true;
+    this.preview = false;
     this.board = null;
     for (const o of this.objects) o.setVisible(false);
   }
@@ -84,7 +107,7 @@ export class CardGrid {
       const on = i < board.cards.length;
       for (const o of [c.bg, c.shine, c.mark, c.word, c.tag]) o.setVisible(on);
       if (!on) return;
-      const faceUp = board.up[i] || board.done[i];
+      const faceUp = this.preview || board.up[i] || board.done[i];
       const side = SIDE[board.cards[i].side];
       c.bg.setFillStyle(hex(faceUp ? (board.done[i] ? darken(side.fill, 0.28) : side.fill) : BACK));
       if (board.done[i]) c.bg.setStrokeStyle(2, 0x51cf66);
@@ -118,6 +141,7 @@ export class CardGrid {
   }
 
   destroy() {
+    for (const c of this.cards) this.scene.tweens.killTweensOf(c.bg);
     for (const o of this.objects) o.destroy();
     this.objects.length = 0;
   }

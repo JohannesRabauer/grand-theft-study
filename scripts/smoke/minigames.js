@@ -4,6 +4,7 @@
 import { fallMsFor } from '../../minigames/matheCore.js';
 import { beltMsFor, foldUmlauts } from '../../minigames/deutschCore.js';
 import { BOT_STYLES, botInput, scoreRun } from '../../minigames/sportCore.js';
+import { commonColor } from '../../minigames/kunstCore.js';
 
 export const minigames = {
   name: 'minigames',
@@ -14,7 +15,7 @@ export const minigames = {
     const { step } = env;
     ctx.input.update = () => {}; // intents are scripted (the scene may have been restarted by an earlier scenario)
     if (!ctx.state.players[1]) ctx.state.dispatch('coop.set', { on: true });
-    if (ctx.players.length < 2) gs.addDebugPlayer();
+    if (ctx.players.length < 2) { gs.addDebugPlayer(); step(3); } // let the world make the new player's own objects (cosmetics, co-op chevrons) before the leak snapshots
     const intents = ctx.input.intents;
     const MG = ctx.minigames;
     const state = ctx.state;
@@ -149,8 +150,9 @@ export const minigames = {
     assert('demos are listed only in debug sessions, real minigames always', MG.list().length === (window.SCHULWEG_DEBUG ? 11 : 9) && ['mathe', 'deutsch', 'englisch', 'erdkunde', 'science', 'musik', 'kunst', 'sport', 'karate'].every(id => MG.list().some(d => d.id === id)));
 
     // ---- Mathe: both modes in one run, one player ----
-    // Answers every open question of the Mathe scene through the inputs a player has: number keys (answer buttons,
-    // block lanes) and the keypad (typed items). Player p answers `right(p, n)` correctly (n = questions answered so far).
+    // Answers every open question of the Mathe scene through the inputs a player has: number keys (answer buttons, the
+    // catcher's lane under the falling blocks, then confirm to let them drop) and the keypad (typed items). Player p
+    // answers `right(p, n)` correctly (n = questions answered so far).
     const playMathe = (scene, right, seen, { hint = false, watch } = {}) => {
       for (let f = 0; f < 6000 && ctx.screens.top()?.id === 'minigame' && !scene.over; f++) {
         watch?.();
@@ -162,7 +164,9 @@ export const minigames = {
             const field = slot.field;
             if (field.locked) continue;
             if (hint && field.hintsLeft > 0 && field.hintsUsed === 0) field.nav({ dx: 0, dy: 1, confirm: false, pick: 0 });
-            if (field.fall.progress > 0.2) intents[slot.index].answer = 1 + (ok ? field.set.correct : (field.set.correct + 1) % field.count);
+            const lane = ok ? field.set.correct : (field.set.correct + 1) % field.count;
+            if (field.fall.progress > 0.2 && field.lane !== lane) intents[slot.index].answer = 1 + lane; // the number key moves the catcher
+            else if (field.lane === lane && !field.fall.fast) intents[slot.index].jump = true; // confirm drops the blocks onto it
           } else if (slot.q.type === 'typed') {
             if (slot.keypad.locked) continue;
             slot.keypad.model.text = ok ? slot.q.answers[0].text : `${slot.q.answers[0].text}9`;
@@ -173,7 +177,7 @@ export const minigames = {
           }
         }
         step(1);
-        for (const slot of scene.slots) intents[slot.index].answer = 0;
+        for (const slot of scene.slots) { intents[slot.index].answer = 0; intents[slot.index].jump = false; }
       }
     };
     const nm = learned(0);
@@ -195,8 +199,10 @@ export const minigames = {
         const slot = ms1.slots[0];
         if (blocksChecked || slot.mode !== 'blocks' || !slot.q || slot.field.locked) return;
         blocksChecked = true;
-        const expect = fallMsFor(ms1.def.options.fall, slot.q.meta);
-        assert('block fall time comes from the engine difficulty and timeFactor', slot.field.fall.fallMs === expect && expect >= 5000, `${slot.field.fall.fallMs} vs ${expect}`);
+        const fallCfg = ms1.def.options.fall;
+        const expect = fallMsFor(fallCfg, slot.q.meta, slot.tally.streak);
+        assert('block fall time comes from the engine difficulty, timeFactor and the streak', slot.field.fall.fallMs === expect && expect >= 5000 * fallCfg.streak.minShare && expect <= fallMsFor(fallCfg, slot.q.meta), `${slot.field.fall.fallMs} vs ${expect}`);
+        assert('the catcher waits beside the lanes until the player moves it', slot.field.lane === -1 && slot.field.fall.state === 'falling');
         assert('the blocks show the answers of the question in lanes', slot.field.count >= 2 && slot.field.blocks[0].box.visible && slot.field.set.texts.length === slot.field.count);
       }
     });
@@ -332,8 +338,9 @@ export const minigames = {
         const slot = ds1.slots[0];
         if (beltChecked || slot.mode !== 'belt' || !slot.q || slot.belt.locked) return;
         beltChecked = true;
-        const expect = beltMsFor(ds1.def.options.belt, slot.q.meta);
-        assert('belt travel time comes from the engine difficulty and timeFactor', slot.belt.belt.fallMs === expect && expect >= 4500, `${slot.belt.belt.fallMs} vs ${expect}`);
+        const beltCfg = ds1.def.options.belt;
+        const expect = beltMsFor(beltCfg, slot.q.meta, slot.tally.streak);
+        assert('belt travel time comes from the engine difficulty, timeFactor and the streak', slot.belt.belt.fallMs === expect && expect >= 4500 * beltCfg.streak.minShare && expect <= beltMsFor(beltCfg, slot.q.meta), `${slot.belt.belt.fallMs} vs ${expect}`);
         assert('the belt items are Artikel items from the engine filter', slot.q.tags[0] === 'artikel' && slot.belt.noun.length > 1 && slot.belt.crateText.text === slot.belt.noun);
       }
     });
@@ -471,6 +478,8 @@ export const minigames = {
     assert('one player: the physical keyboard is listened to', es1.input.keyboard.listenerCount('keydown') === 1);
     env.until(() => es1.clock.phase === 'play', 400);
     const eslot = es1.slots[0];
+    assert('a new board is shown face up for a moment and cannot be turned yet', eslot.mode === 'memory' && eslot.grid.preview && eslot.grid.locked && eslot.grid.cards[0].word.visible && eslot.board.up.every(u => !u));
+    env.until(() => !eslot.grid.preview, 240);
     assert('memory starts with a face-down board of 6 or 8 cards and the answer panel hidden', eslot.mode === 'memory' && eslot.board.cards.length >= 6 && eslot.board.up.every(u => !u) && eslot.grid.cards[0].mark.visible && !eslot.grid.cards[0].word.visible && !eslot.panel.rows[0].bg.visible);
     assert('the board is made of English and German cards of engine items', eslot.deal.qs.every(q => q.meta.topic === 'englisch') && eslot.board.cards.some(c => c.side === 'en') && eslot.board.cards.some(c => c.side === 'de'));
     // the cursor: arrows move over the cards and confirm turns the focused card
@@ -505,7 +514,7 @@ export const minigames = {
     const re = await englisch;
     assert('Englisch result: graded, rewarded and counted like any minigame', re.id === 'englisch' && re.subject === 'englisch' && re.total >= 8 && re.correct >= 1 && re.correct < re.total && re.score > 0 && re.score < 1
       && re.grade >= 1 && re.grade <= 6 && re.xp > 0 && re.moneyCents > 0 && re.ms >= 69000 && re.quit === false, JSON.stringify(re));
-    assert('every memory pair and sign question went through the learning engine', learned(0) === ne + re.total, `${learned(0)} vs ${ne + re.total}`);
+    assert('every memory pair and sign question went through the learning engine (a match item once for its board)', learned(0) === ne + re.total - es1.slots[0].loose, `${learned(0)} vs ${ne + re.total - es1.slots[0].loose}`);
     assert('Englisch rewards were applied', state.players[0].xp === xpe + re.xp && state.shared.money === moneye + re.moneyCents);
     assert('the grade comes from ctx.grades', re.grade === ctx.grades.preview(0, 'englisch', { score: re.score, effort: re.effort, difficulty: 3 }).grade);
     assert('the world is back after Englisch', ctx.frozen === false && ctx.screens.size === 0 && !game.scene.isActive('MG_englisch'));
@@ -544,7 +553,7 @@ export const minigames = {
     const r2e = await englisch2;
     assert('both players get a full, own result (the lead is only cosmetic)', r2e.perPlayer.length === 2 && r2e.perPlayer[0].score > r2e.perPlayer[1].score
       && r2e.perPlayer.every(p => p.xp > 0 && p.effort > 0.5) && r2e.total === es2.slots[0].tally.total + es2.slots[1].tally.total);
-    assert('each player was learned separately and paid', learned(0) === n0e + es2.slots[0].tally.total && learned(1) === n1e + es2.slots[1].tally.total && state.players[1].xp === xp1e + r2e.perPlayer[1].xp);
+    assert('each player was learned separately and paid', learned(0) === n0e + es2.slots[0].tally.total - es2.slots[0].loose && learned(1) === n1e + es2.slots[1].tally.total - es2.slots[1].loose && state.players[1].xp === xp1e + r2e.perPlayer[1].xp);
     assert('the world is restored after two-player Englisch', ctx.frozen === false && ctx.screens.size === 0 && !game.scene.isActive('MG_englisch'));
     step(5);
     assert('two-player Englisch leaks nothing', JSON.stringify(snapshot()) === JSON.stringify(beforeE), `${JSON.stringify(beforeE)} -> ${JSON.stringify(snapshot())}`);
@@ -558,6 +567,8 @@ export const minigames = {
     const e3 = es3.slots[0];
     const e3total = e3.tally.total;
     const e3board = e3.board;
+    const e3learned = learned(0);
+    env.until(() => !e3.grid.preview, 240);
     const idx3 = (entry, side) => e3board.cards.findIndex(c => c.entry === entry && c.side === side);
     for (let round = 0; round < 3; round++) {
       e3.grid.tap(idx3(0, 'en'));
@@ -568,7 +579,8 @@ export const minigames = {
     const pairs3 = e3board.entries.length;
     for (let e = 0; e < pairs3; e++) { e3.grid.tap(idx3(e, 'en')); e3.grid.tap(idx3(e, 'de')); }
     const answered = e3.tally.total - e3total;
-    assert('the finished board answered every pair: forgotten pairs wrong, the others right', e3board.complete && answered === (e3.deal.whole ? 1 : pairs3) && e3.tally.correct === (e3.deal.whole ? 0 : pairs3 - 2), `${answered} answered, ${e3.tally.correct} right`);
+    assert('the finished board answered every pair: forgotten pairs wrong, the others right', e3board.complete && answered === pairs3 && e3.tally.correct === pairs3 - 2, `${answered} answered, ${e3.tally.correct} right`);
+    assert('the engine heard every single-pair item, a match item once', learned(0) === e3learned + (e3.deal.whole ? 1 : pairs3) && e3.loose === (e3.deal.whole ? pairs3 - 1 : 0), `${learned(0) - e3learned} learned, ${e3.loose} loose`);
     env.until(() => e3.board !== e3board, 120);
     assert('the next board follows by itself', e3.board !== e3board && e3.board.up.every(u => !u) && e3.note.text === '');
     press(0, 'pause');
@@ -708,7 +720,7 @@ export const minigames = {
         for (const slot of scene.slots) {
           if (slot.kind) seen.add(slot.kind);
           if (!slot.q) continue;
-          const ok = right(slot.index, slot.tally.total);
+          const ok = right(slot.index, slot.tally.total - slot.loose); // tasks, not cards: the cards of a set before its last one are "loose"
           if (slot.kind === 'quiz') {
             if (!slot.panel.locked) {
               const good = slot.q.answers.findIndex(a => a.correct);
@@ -757,8 +769,8 @@ export const minigames = {
     sl.lab.card.emit('drag', null, 5, 5);
     sl.lab.card.emit('dragend');
     assert('dropping the card outside every bin sends it back', sl.pos === 4 && sl.lab.card.x === sl.lab.home.x && sl.lab.card.y === sl.lab.home.y);
-    while (sl.pos < total1) { const it = sl.order[sl.pos]; sl.lab.onBin(sl.set.cats.findIndex(c => c.id === sl.set.items[it].cat)); }
-    assert('the set is judged once, by the engine, after the last card', sl.tally.total === 1 && learned(0) === nS + 1 && sl.locked && !sl.lab.card.visible && sl.fb !== null && sl.note.text.length > 5);
+    for (let guard = 0; sl.pos < total1 && guard < 99; guard++) { const it = sl.order[sl.pos]; sl.lab.onBin(sl.set.cats.findIndex(c => c.id === sl.set.items[it].cat)); }
+    assert('every card counts, and the set is judged once, by the engine, after the last card', sl.tally.total === total1 && sl.loose === total1 - 1 && sl.tally.correct === total1 - sl.bad.length && learned(0) === nS + 1 && sl.locked && !sl.lab.card.visible && sl.fb !== null && sl.note.text.length > 5);
     assert('the bins show green or amber after the judging', sl.lab.bad !== null && sl.lab.bad.length === sl.set.cats.length);
     ctx.i18n.set('en');
     assert('a language switch re-translates tag, question and note', sl.tag.text === ctx.t('minigame.science.mode.sort') && sl.lab.question.text === ctx.learning.localize(sl.q, 'en').q);
@@ -834,7 +846,7 @@ export const minigames = {
     const rs = await sci3.run;
     assert('Science result: graded, rewarded and counted like any minigame', rs.id === 'science' && rs.subject === 'science' && rs.total >= 8 && rs.correct >= 1 && rs.correct < rs.total && rs.score > 0 && rs.score < 1
       && rs.grade >= 1 && rs.grade <= 6 && rs.xp > 0 && rs.moneyCents > 0 && rs.ms >= 69000 && rs.quit === false, JSON.stringify(rs));
-    assert('every sorted set, circuit and quiz question went through the learning engine', learned(0) === nW + rs.total, `${learned(0)} vs ${nW + rs.total}`);
+    assert('every sorted set, circuit and quiz question went through the learning engine', learned(0) === nW + rs.total - sc3.slots[0].loose, `${learned(0)} vs ${nW + rs.total - sc3.slots[0].loose}`);
     assert('Science rewards were applied', state.players[0].xp === xpW + rs.xp && state.shared.money === moneyW + rs.moneyCents);
     assert('the grade comes from ctx.grades', rs.grade === ctx.grades.preview(0, 'science', { score: rs.score, effort: rs.effort, difficulty: 3 }).grade);
     assert('the world is back after Science', ctx.frozen === false && ctx.screens.size === 0 && !game.scene.isActive('MG_science'));
@@ -859,7 +871,7 @@ export const minigames = {
     const r4 = await sci4.run;
     assert('both players get a full, own result (the lead is only cosmetic)', r4.perPlayer.length === 2 && r4.perPlayer[0].score > r4.perPlayer[1].score
       && r4.perPlayer.every(p => p.xp > 0 && p.effort > 0.5) && r4.total === sc4.slots[0].tally.total + sc4.slots[1].tally.total);
-    assert('each player was learned separately and paid', learned(0) === n0S + sc4.slots[0].tally.total && learned(1) === n1S + sc4.slots[1].tally.total && state.players[1].xp === xp1S + r4.perPlayer[1].xp);
+    assert('each player was learned separately and paid', learned(0) === n0S + sc4.slots[0].tally.total - sc4.slots[0].loose && learned(1) === n1S + sc4.slots[1].tally.total - sc4.slots[1].loose && state.players[1].xp === xp1S + r4.perPlayer[1].xp);
     assert('the world is restored after two-player Science', ctx.frozen === false && ctx.screens.size === 0 && !game.scene.isActive('MG_science'));
     step(5);
     assert('two-player Science leaks nothing', JSON.stringify(snapshot()) === JSON.stringify(beforeS), `${JSON.stringify(beforeS)} -> ${JSON.stringify(snapshot())}`);
@@ -916,11 +928,24 @@ export const minigames = {
     };
     playMusik(ms, { skip: (p, i) => i % 5 === 4, stop: sample });
     assert('good play hits notes, builds a combo and shows it', m0.track.counts.perfect > 10 && m0.scorer.best >= 3 && m0.stage.comboText.text === (m0.scorer.combo >= 3 ? ctx.t('minigame.musik.combo', { n: m0.scorer.combo }) : '') && m0.scorer.points > 1000, `${m0.scorer.best} ${m0.scorer.combo} ${m0.scorer.points}`);
-    assert('every hit counts as a right answer in the tally, every missed note as a wrong one', m0.tally.correct === m0.track.counts.perfect + m0.track.counts.good && m0.tally.total === m0.track.judged && m0.track.counts.miss > 0 && m0.tally.total - m0.tally.correct === m0.track.counts.miss);
+    assert('every hit counts as a right answer in the tally, every missed note as a wrong one', m0.tally.correct === m0.track.counts.perfect + m0.track.counts.good && m0.tally.total === m0.track.judged + m0.strays && m0.track.counts.miss > 0 && m0.tally.total - m0.tally.correct === m0.track.counts.miss + m0.strays);
+    {
+      // empty presses: one slip costs nothing, every third in a row is a small miss and ends the combo
+      const quiet = nextNote(m0) < 0 || m0.track.t[nextNote(m0)] - ms.clock.elapsedMs > 600;
+      if (quiet) {
+        const lane = (m0.track.lane[nextNote(m0)] + 1) % 4 || 0;
+        const tot = m0.tally.total;
+        ms.press(m0, lane);
+        ms.press(m0, lane);
+        const two = m0.tally.total === tot && m0.strays === 0;
+        ms.press(m0, lane);
+        assert('mashing a lane without a note: two slips are free, the third is a small miss', two && m0.tally.total === tot + 1 && m0.strays === 1 && m0.scorer.combo === 0 && sfxEvents.some(e => e.name === 'musik.stray'));
+      }
+    }
     assert('the score text shows the points', m0.score.text === ctx.t('minigame.musik.points', { n: m0.scorer.points }));
     assert('the visual metronome pulses with the beat and the notes stay within the pool', ringScales.size >= 8 && maxVisible >= 3 && maxVisible <= 16, `${ringScales.size} ${maxVisible}`);
     assert('hooks for the audio epic: music:note per judged note, music:beat per beat, sfx:play names',
-      noteEvents.length === m0.tally.total && noteEvents.every(e => e.pitch >= 40 && ['perfect', 'good', 'miss'].includes(e.grade) && e.song === ms.song.id && e.tier === 'medium')
+      noteEvents.length === m0.tally.total - m0.strays && noteEvents.every(e => e.pitch >= 40 && ['perfect', 'good', 'miss'].includes(e.grade) && e.song === ms.song.id && e.tier === 'medium')
       && beatEvents.length >= 12 * ms.song.bpm / 60 - 2 && beatEvents.every((e, i) => e.beat === beatEvents[0].beat + i) && ['musik.perfect', 'musik.miss'].every(n => sfxEvents.some(e => e.name === n)), `${noteEvents.length} ${m0.tally.total} ${beatEvents.length}`);
     // pause: the song stands still
     const tMu = ms.clock.elapsedMs;
@@ -983,7 +1008,7 @@ export const minigames = {
     // ---- Kunst: Pixel-Muster merken ----
     const beforeKu = snapshot();
     const swatchOf = (slot, color) => slot.palette.indexOf(color);
-    // Paints cells through the mouse path: `wrong` cells get another colour, cells from `until` on stay empty.
+    // Paints cells through the mouse path: `wrong` cells get another colour, cells from `until` on keep the background colour.
     const paintCopy = (slot, { wrong = [], until = Infinity } = {}) => {
       const n = slot.pattern.size;
       for (let i = 0; i < slot.pattern.cells.length && i < until; i++) {
@@ -1009,7 +1034,7 @@ export const minigames = {
     assert('a language switch re-translates the line above the easel', ku0.easel.msg.text === ctx.t('minigame.kunst.memorize') && ku0.easel.sub.text === ctx.t('minigame.kunst.skip'));
     ctx.i18n.set('de');
     untilPhase(ku0, 'paint');
-    assert('the pattern is hidden for painting: an empty canvas, the palette offers its colours', ku0.phase === 'paint' && ku0.model.cells.every(c => c === -1) && ku0.pattern.colors.every(c => ku0.palette.includes(c)) && !ku0.easel.barFill.visible && ku0.easel.canvasZone.visible && ku0.easel.zones.filter(z => z.visible).length === ku0.palette.length);
+    assert('the pattern is hidden for painting: a canvas in its most common colour, the palette offers its colours', ku0.phase === 'paint' && ku0.model.fill === commonColor(ku0.pattern) && ku0.model.cells.every(c => c === ku0.model.fill) && ku0.model.touched === 0 && ku0.palette[ku0.model.color] !== ku0.model.fill && ku0.pattern.colors.every(c => ku0.palette.includes(c)) && !ku0.easel.barFill.visible && ku0.easel.canvasZone.visible && ku0.easel.zones.filter(z => z.visible).length === ku0.palette.length);
     // the keyboard: pick a colour with the number key, paint with confirm, a stroke by holding confirm while moving
     const patK = ku0.pattern;
     intents[0].answer = swatchOf(ku0, patK.cells[0]) + 1; step(1); intents[0].answer = 0; step(1);
@@ -1019,9 +1044,10 @@ export const minigames = {
     for (let i = 0; i < 2; i++) { intents[0].move.x = 1; step(1); intents[0].move.x = 0; step(1); }
     intents[0].jump = false; step(1);
     assert('holding confirm while moving draws a stroke', ku0.model.cells[1] === ku0.palette[ku0.model.color] && ku0.model.cells[2] === ku0.palette[ku0.model.color] && ku0.model.cx === 2);
-    // mouse path for the rest, leaving the last cell empty and cell 5 wrong
+    // mouse path for the rest, leaving the last cell in the background colour and cell 5 wrong
     paintCopy(ku0, { wrong: [5], until: ku0.pattern.cells.length - 1 });
-    assert('mouse painting fills the canvas', ku0.model.painted === ku0.pattern.cells.length - 1);
+    const lastK = ku0.pattern.cells.length - 1;
+    assert('mouse painting fills the canvas', ku0.model.touched > 0 && ku0.model.cells[5] !== patK.cells[5] && ku0.model.cells.every((c, i) => i < 3 || i === 5 || i === lastK || c === patK.cells[i]) && ku0.model.cells[lastK] === ku0.model.fill);
     // finish through the keyboard: down to the palette, right to the Fertig button, confirm
     ku0.model.cx = 0;
     ku0.model.cy = 3;
@@ -1030,7 +1056,7 @@ export const minigames = {
     for (let i = 0; i < ku0.palette.length + 1; i++) { intents[0].move.x = 1; step(1); intents[0].move.x = 0; step(1); }
     assert('the cursor reaches the Fertig button', ku0.model.item === ku0.palette.length);
     press(0, 'jump');
-    const wrongSet = new Set([5, ku0.pattern.cells.length - 1, ...[0, 1, 2].filter(i => ku0.model.cells[i] !== patK.cells[i])]);
+    const wrongSet = new Set([5, ...[0, 1, 2, lastK].filter(i => ku0.model.cells[i] !== patK.cells[i])]);
     assert('Fertig judges the copy cell by cell: partial credit, a friendly line, the result view', ku0.phase === 'result' && ku0.tally.total === 16 && ku0.tally.correct === 16 - wrongSet.size && ku0.tally.correct >= 12 && ku0.easel.msg.text.includes(`${ku0.tally.correct} `) && ku0.easel.labels[0].visible && ku0.easel.mode === 'result', `${ku0.tally.correct}/${ku0.tally.total} ${ku0.easel.msg.text}`);
     assert('the score line counts the right cells and the level stays', ku0.score.text === ctx.t('minigame.kunst.score', { n: ku0.tally.correct }) && ku0.level === 1);
     untilPhase(ku0, 'show');
@@ -1134,8 +1160,9 @@ export const minigames = {
     assert('pausing stops the run and the clock', ctx.screens.top()?.id === 'pause' && rnSp.timeMs === tSp && rnSp.d === dSp);
     press(0, 'pause');
     assert('running moved the runner up the lane and drained stamina, the course scrolled with it', rnSp.d > 200 && rnSp.ctrl.stamina < 0.95 && Math.abs(sp0.track.world.y - (sp0.track.anchorY + rnSp.d)) < 1e-6 && sp0.track.stamina.width < 87, `${rnSp.d} ${rnSp.ctrl.stamina}`);
-    playSport(sps, 'sprint', { stop: () => rnSp.d > sps.course.hurdles[0].d - 150 && rnSp.hurdleState[0] === 0 && rnSp.airborne });
-    assert('a jump (confirm) clears a hurdle without a fault, with the jump height drawn', rnSp.airborne && sp0.track.sprite.y < sp0.track.anchorY - 1 && rnSp.faults === 0);
+    let airFrames = 0; // a few frames into the jump, so the drawn height is past its first pixel
+    playSport(sps, 'sprint', { stop: () => rnSp.d > sps.course.hurdles[0].d - 150 && rnSp.hurdleState[0] === 0 && rnSp.airborne && ++airFrames > 4 });
+    assert('a jump (confirm) clears a hurdle without a fault, with the jump height drawn', rnSp.airborne && sp0.track.sprite.y < sp0.track.anchorY - 1 && rnSp.faults === 0, `airborne ${rnSp.airborne} y ${sp0.track.sprite.y.toFixed(1)} anchor ${sp0.track.anchorY.toFixed(1)} faults ${rnSp.faults} d ${rnSp.d.toFixed(0)} hurdle ${sps.course.hurdles[0].d} state ${rnSp.hurdleState[0]} finished ${rnSp.finished}`);
     ctx.i18n.set('en');
     step(2);
     assert('a language switch re-translates the Sport texts', sp0.score.text.startsWith('Station') && sp0.track.finishLabel.text === ctx.t('minigame.sport.finishLine'));

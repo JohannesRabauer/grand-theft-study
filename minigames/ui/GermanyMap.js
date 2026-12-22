@@ -19,7 +19,8 @@ const RIVER = 0x3b82c4;
 //   drawCapital(id, on)     the capital dot and name of state id on or off
 //   drawRiver(id, on)       a river emphasised on or off
 //   anchors()               cursor anchors { id, x, y } of the current targets (for geoCore.stepTarget)
-// With onTap set, a tap or click on the map calls onTap(id) (id may be null).
+// With onTap set, a tap or click on the map calls onTap(id) (id may be null); with onHover set, the mouse moving over
+// the map calls onHover(id) whenever the target under it changes.
 export class GermanyMap {
   constructor(scene, geo, { depth = 5 } = {}) {
     this.scene = scene;
@@ -41,6 +42,15 @@ export class GermanyMap {
     this.capitalLabels = [label(8, '#ffffff'), label(8, '#ffffff')];
     this.hit = scene.add.rectangle(0, 0, 1, 1, 0xffffff, 0).setOrigin(0).setDepth(depth + 3).setInteractive({ useHandCursor: true });
     this.hit.on('pointerdown', (pointer, lx, ly) => this.onTap?.(this.pick(this.rect.x + lx, this.rect.y + ly)));
+    this.onHover = null;
+    this.hovered = null;
+    this.hit.on('pointermove', (pointer, lx, ly) => {
+      if (!this.onHover) return;
+      const id = this.pick(this.rect.x + lx, this.rect.y + ly);
+      if (id === this.hovered) return;
+      this.hovered = id;
+      this.onHover(id);
+    });
     this.objects = [this.base, this.over, this.north, this.hit, ...this.seaLabels, ...this.capitalLabels];
   }
 

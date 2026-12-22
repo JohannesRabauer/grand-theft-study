@@ -15,6 +15,8 @@ import { uiText } from '../ui/uiKit.js';
 //   music:note  { player, lane, grade: 'perfect'|'good'|'miss', pitch (MIDI), song, tier, combo }  every judged note
 //   music:beat  { beat, bpm, song }                                                                   every beat
 //   sfx:play    { name: 'musik.perfect'|'musik.good'|'musik.miss'|'musik.combo', player, lane, pitch }
+//               { name: 'musik.stray', player, lane }                                                  a press that met no note
+// services/Audio.js plays the hit sounds at the lane's pitch and a soft kick on music:beat (data/audio.json).
 // The musicArtBonus perk (Mattis) widens the hit windows and multiplies the points; the graded score is the share of
 // notes hit (tally), so the wider windows are what lifts his grade.
 export class MusikGame extends DuelMinigame {
@@ -43,6 +45,7 @@ export class MusikGame extends DuelMinigame {
       const schedule = buildSchedule(this.song, slot.tier, { ...songs.play, durationMs: this.def.durationSeconds * 1000, lanes: songs.lanes, stepsPerBar: songs.stepsPerBar });
       slot.track = new NoteTrack(schedule, songs.lanes, win);
       slot.scorer = new Scorer(songs.scoring, slot.bonus);
+      slot.strays = 0; // small misses from presses that met no note (they count in the tally, not in track.judged)
       slot.stage = new RhythmStage(this, ctx, slot.rect, { lanes: songs.lanes, fallMs: songs.tiers[slot.tier].fallMs, lingerMs: win.linger });
       slot.stage.onTap = lane => this.press(slot, lane);
     }
@@ -77,20 +80,29 @@ export class MusikGame extends DuelMinigame {
     for (let i = 0; i < n; i++) this.press(slot, this.laneBuf[i]);
   }
 
-  // A lane was played. Presses outside a hittable note (too early, nothing there, between rounds) are ignored.
+  // A lane was played. A press that meets no note (too early, nothing there) is a stray: one slip is only a dull thud,
+  // every options.stray.every-th in a row counts as a small miss, so mashing all keys does not pay.
   press(slot, lane) {
     if (!this.started || this.over || this.finished || !this.live || this.clock.phase !== 'play') return;
     const now = this.clock.elapsedMs;
     this.judgeMisses(slot, now);
     slot.stage.flash(lane, now);
     const r = slot.track.press(lane, now);
-    if (!r.grade) return;
-    slot.scorer.hit(r.grade);
+    if (!r.grade) {
+      this.ctx.events.emit('sfx:play', { name: 'musik.stray', player: slot.index, lane });
+      if (!slot.scorer.stray(this.opts.stray?.every ?? 0)) return;
+      slot.strays++;
+      this.countResult(slot, false, slot.track.win.good, 'musik');
+      slot.stage.showJudge('miss', this.ctx.t('minigame.musik.stray'));
+      this.showCombo(slot);
+      return;
+    }
+    const gained = slot.scorer.hit(r.grade);
     this.countResult(slot, true, Math.abs(r.dt), 'musik');
     this.showCombo(slot);
     const x = slot.stage.cx(lane);
     const streak = slot.scorer.combo;
-    this.pop.pop(x, slot.stage.lineY - 6, '', { color: '#ffe14d', sparkle: r.grade === 'perfect' ? comboSparkles(streak, this.opts.combo) : 4 });
+    this.pop.pop(x, slot.stage.lineY - 6, `+${gained}`, { color: r.grade === 'perfect' ? '#ffe14d' : '#cfe8ff', size: r.grade === 'perfect' ? 11 : 9, sparkle: r.grade === 'perfect' ? comboSparkles(streak, this.opts.combo) : 4 });
     slot.stage.showJudge(r.grade, this.ctx.t(`minigame.musik.${r.grade}`));
     this.announce(slot, lane, r.grade, streak);
     if (streak % this.songs.scoring.comboStep === 0) this.ctx.events.emit('sfx:play', { name: 'musik.combo', player: slot.index, lane, pitch: this.pitch(lane) });
