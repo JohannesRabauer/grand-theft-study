@@ -63,10 +63,12 @@ try {
   if (arg('eval', false)) console.log(JSON.stringify(await evalJs(arg('eval')), null, 1));
   else if (arg('cpu', false)) {
     // CPU profile of one scenario: self and inclusive milliseconds per function (e.g. --cpu all --tier medium).
+    if (arg('prep', false)) await evalJs(arg('prep')); // --prep "js": run unprofiled first (start a game, go somewhere)
     await send('Profiler.enable');
     await send('Profiler.setSamplingInterval', { interval: 100 });
     await send('Profiler.start');
-    if (arg('live', false)) await evalJs(`SCHULWEG_BENCH.live({ tiers: ['${arg('tier', 'medium')}'], scenarios: ['${arg('cpu', 'all')}'], seconds: 8 })`); // with --live: the real render loop (story 16.15)
+    if (arg('expr', false)) console.log(await evalJs(arg('expr'))); // --expr "js": profile this instead of a bench scenario
+    else if (arg('live', false)) await evalJs(`SCHULWEG_BENCH.live({ tiers: ['${arg('tier', 'medium')}'], scenarios: ['${arg('cpu', 'all')}'], seconds: 8 })`); // with --live: the real render loop (story 16.15)
     else await evalJs(`SCHULWEG_BENCH.runAll({ steps: ${steps}, tiers: ['${arg('tier', 'medium')}'], scenarios: ['${arg('cpu', 'all')}'] })`);
     const prof = (await send('Profiler.stop')).result.profile;
     const byId = new Map(prof.nodes.map(n => [n.id, n]));
@@ -87,7 +89,7 @@ try {
       return tot;
     };
     walk(prof.nodes[0], new Set());
-    const show = (m, title) => console.log(title + String.fromCharCode(10) + [...m].sort((a, b) => b[1] - a[1]).slice(0, 28).map(([k, v]) => `${(v / 1000).toFixed(0).padStart(7)} ms  ${k}`).join(String.fromCharCode(10)));
+    const show = (m, title) => console.log(title + String.fromCharCode(10) + [...m].sort((a, b) => b[1] - a[1]).slice(0, +arg('top', 28)).map(([k, v]) => `${(v / 1000).toFixed(0).padStart(7)} ms  ${k}`).join(String.fromCharCode(10)));
     show(self, '-- self time');
     show(incl, '-- inclusive time');
   } else if (arg('alloc', false)) {

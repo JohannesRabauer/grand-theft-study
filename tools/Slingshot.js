@@ -1,3 +1,4 @@
+import { pooled } from '../render/Culling.js';
 import { ammoBonus } from '../services/shopLogic.js';
 import { Tool, updateAimDir } from './Tool.js';
 import { CAT, MASK } from '../physics/categories.js';
@@ -54,7 +55,7 @@ export class Slingshot extends Tool {
 
     this.band = scene.add.graphics().setDepth(9000);
     this.dots = [];
-    for (let i = 0; i < ctx.quality.maxOf('aimDots'); i++) this.dots.push(scene.add.image(0, 0, 'aim-dot').setScale(ctx.res.inv).setDepth(8900).setVisible(false));
+    for (let i = 0; i < ctx.quality.maxOf('aimDots'); i++) this.dots.push(pooled(scene.add.image(0, 0, 'aim-dot').setScale(ctx.res.inv).setDepth(8900).setVisible(false)));
     this.dotsShown = 0;
 
     const self = this;

@@ -49,7 +49,7 @@ export class CrowdDirector {
     this.bubbles = new SpeechBubbles(scene, ctx, cfg.maxBubbles);
 
     this.liveCount = 0;
-    this.view = { cx: 0, cy: 0, hw: 0, hh: 0, players: ctx.players };
+    this.view = { cx: 0, cy: 0, hw: 0, hh: 0, b: null, players: ctx.players };
     this.spawnIn = 0;
     this.side = { x: 0, y: 0 };
     this.evt = { x: 0, y: 0, state: '' };
@@ -110,6 +110,7 @@ export class CrowdDirector {
     v.hh = cam.height / cam.zoom / 2;
     v.cx = cam.scrollX + cam.width / 2;
     v.cy = cam.scrollY + cam.height / 2;
+    v.b = this.ctx.views.split ? this.ctx.views.b : null; // a split co-op screen: the second kid's half counts too
     v.players = this.ctx.alivePlayers();
   }
 

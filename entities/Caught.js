@@ -89,9 +89,10 @@ export class Caught {
     // saves a long walk (data/chase.json caught.safeStopSaves, in tiles), so a catch out there does not end the trip.
     const stop = this.safeStop(player, x, y);
     if (stop) { x = stop.x + off[0]; y = stop.y + off[1]; }
-    // Co-op: one shared camera and a tether. When home is far from the sibling who is still playing, the view could
-    // not show both and the pair got stuck, so the caught player comes back right next to the sibling instead.
-    const mate = coop ? ctx.players.find(p => p.index !== index && p.alive && !p.pinned) : null;
+    // Co-op with one shared camera and a tether (indoors, or with the split screen off): when home is far from the sibling
+    // who is still playing, the view could not show both and the pair got stuck, so the caught player comes back right
+    // next to the sibling instead. Where the screen may split, each kid has a half and the caught one goes home as in solo.
+    const mate = coop && !ctx.splitAllowed?.() ? ctx.players.find(p => p.index !== index && p.alive && !p.pinned) : null;
     let rejoined = false;
     if (mate && Math.hypot(mate.x - x, mate.y - y) > scene.zoomCfg.tether.maxDistance * 0.6) {
       const { surfaces } = ctx;

@@ -18,6 +18,7 @@ import { Player } from '../entities/Player.js';
 import { installPlayers, startPlayers } from '../entities/players.js';
 import { PlayerMarkers } from '../entities/PlayerMarkers.js';
 import { CameraRig } from '../camera/CameraRig.js';
+import { makeViews, setView } from '../camera/views.js';
 import { Motion } from '../camera/Motion.js';
 import { stepLookAhead } from '../camera/motionMath.js';
 import { PlayerMotion } from '../entities/PlayerMotion.js';
@@ -33,7 +34,7 @@ import { Atmosphere } from '../render/Atmosphere.js';
 import { Season } from '../render/Season.js';
 import { Water } from '../render/Water.js';
 import { PostFx } from '../render/PostFx.js';
-import { installCulling } from '../render/Culling.js';
+import { installCulling, installDepthSort, updateFarCull } from '../render/Culling.js';
 import { Zones } from '../entities/Zones.js';
 import { Doors } from '../entities/Doors.js';
 import { World } from '../services/World.js';
@@ -119,8 +120,10 @@ export class GameScene extends Phaser.Scene {
       pools: new Pools(),
       swingTargets: {}, // the stick's object targets by kind (story 6.2): each system registers itself with `items` and `locate`
       map,
-      surfaces: new Surfaces(map, cache.get('surfaces'))
+      surfaces: new Surfaces(map, cache.get('surfaces')),
+      views: makeViews() // what the players see (camera/views.js): one rectangle, two while a co-op pair is split
     };
+    ctx.splitAllowed = () => !ctx.map.indoor && !window.SCHULWEG_GAME?.splitOff; // indoors and in the scripted runs the pair shares one view
     quality.setEffects(state.shared.flags.effects); // story 16.15: the slot's saved Effekte mode (none saved: the device's own stays)
     const inputCfg = cache.get('input');
     installPlayers(ctx, inputCfg.maxPlayers); // AD-18: ctx.players, helpers and the deprecated ctx.player alias
@@ -240,6 +243,7 @@ export class GameScene extends Phaser.Scene {
     cam.setZoom(res.scale * this.zoomCfg.max);
     installCulling(); // story 16.15: images far outside the view are not batched
     cam.cullOffscreen = true;
+    installDepthSort(this.children); // a few moving things re-sort 3000 objects every frame: do it in one pass
     // Phaser floors the scroll of a roundPixels camera to whole world pixels in preRender (2 screen pixels
     // at zoom 2). followCamera snaps to screen pixels itself, so that floor is skipped here; sprites are
     // rounded to pixels only at an exactly integer zoom.
@@ -253,6 +257,22 @@ export class GameScene extends Phaser.Scene {
     this.zoomGoal = cam.zoom;
     this.zoomVel = 0;
     this.focus = this.rig.focus;
+    this.viewB = { camX: 0, camY: 0, camOutX: 0, camOutY: 0, shX: 0, shY: 0 }; // the second kid's half while the pair is split
+    this.split = false;
+    this.viewStale = false;
+    // Split screen: the one camera is drawn twice, left half on the first kid, right half on the second. Between the two
+    // passes everything that follows the view (light map, haze, snow, rain) is put on the second view (resyncView).
+    const cams = this.cameras;
+    const renderCams = (cams.renderOnce ??= cams.render); // the camera manager outlives a scene restart: always wrap the original
+    cams.render = (renderer, displayList) => {
+      if (this.split && this.viewStale) { this.resyncView(); this.viewStale = false; } // a paused frame: nothing has put the first view back
+      renderCams.call(cams, renderer, displayList);
+      if (!this.split) return;
+      this.showView(1);
+      renderCams.call(cams, renderer, displayList);
+      this.showView(0);
+      this.viewStale = true;
+    };
     this.snapCamera();
     this.postFx = new PostFx(this, ctx, cache.get('postfx')); // AD-31: bloom, grade and vignette on the world camera
     this.lightMap = new LightMap(this, ctx, cache.get('lighting'), this.postFx, cache.get('interiors'));
@@ -326,6 +346,7 @@ export class GameScene extends Phaser.Scene {
     this.camX = this.camOutX = this.focus.x;
     this.camY = this.camOutY = this.focus.y;
     this.shX = this.shY = 0;
+    this.viewB.camX = this.viewB.camOutX = NaN; // the second half snaps too
     this.followCamera(1);
     this.cameras.main.preRender(); // worldView, which prop culling and the crowd's first fill read
   }
@@ -373,6 +394,7 @@ export class GameScene extends Phaser.Scene {
 
   // The zoom stop (config units, 1 = standing still) the ladder wants this frame; `this.zoomOut` is the stop chosen by speed.
   ladderStop(ladder, dt) {
+    if (this.ctx.coop.split) return this.zoomCfg.coop.split.zoom; // the halves are narrow: they stay zoomed out
     const speed = this.focus.speed;
     const toward = this.zoomOut ? speed < ladder.inBelow : speed > ladder.outAbove;
     this.zoomHold = toward ? (this.zoomHold ?? 0) + dt : 0;
@@ -389,29 +411,81 @@ export class GameScene extends Phaser.Scene {
   // sprites are rounded too and pixel art has to stay crisp; between integers it is left sub-pixel so
   // nothing jumps against the filtered textures, and the two blend over a small zoom range.
   // Something else moving the camera (respawn, test teleports) is picked up instead of eased towards.
+  // Split screen: the first kid's view is the camera itself (left half), the second kid's lives in `viewB` and is put on the
+  // camera only for its render pass (showView).
   followCamera(dt) {
+    const cam = this.cameras.main;
+    const split = this.ctx.coop.split;
+    if (split !== this.split) { // the pair split up or met again: the viewport changes and both views jump to their kids
+      this.split = split;
+      cam.setViewport(0, 0, split ? this.ctx.res.renderW / 2 : this.ctx.res.renderW, this.ctx.res.renderH);
+      this.viewB.camX = NaN;
+      this.camOutX = NaN; // read as "something else moved the camera" below
+      this.ctx.events.emit('coop:split', { on: split });
+      dt = 1;
+    }
+    if (split) {
+      const [a, b] = this.ctx.players;
+      this.follow(this, a.x, a.y, dt, true);
+      this.follow(this.viewB, b.x, b.y, Number.isNaN(this.viewB.camX) ? 1 : dt, false);
+    } else this.follow(this, this.focus.x + this.look.x, this.focus.y + this.look.y, dt, true);
+    const z = cam.zoom;
+    const v = this.ctx.views;
+    v.split = split;
+    v.n = split ? 2 : 1;
+    const hw = cam.width / z / 2;
+    const hh = cam.height / z / 2;
+    // One shared view is the camera's own rectangle as of its last render, which is what every system read before there
+    // were views (the seeded test runs depend on it); the two halves of a split are known here and now.
+    if (split) setView(v.a, this.camOutX + this.shX, this.camOutY + this.shY, hw, hh);
+    else setView(v.a, cam.worldView.centerX, cam.worldView.centerY, cam.worldView.width / 2, cam.worldView.height / 2);
+    if (split) setView(v.b, this.viewB.camOutX + this.viewB.shX, this.viewB.camOutY + this.viewB.shY, hw, hh);
+  }
+
+  // Puts the camera on one of the two views of a split screen (0: left, the first kid; 1: right, the second).
+  showView(i) {
+    const cam = this.cameras.main;
+    const s = i ? this.viewB : this;
+    cam.setPosition(i ? cam.width : 0, 0);
+    cam.setScroll(s.camOutX + s.shX - cam.width / 2, s.camOutY + s.shY - cam.height / 2);
+    cam.preRender(); // worldView and midPoint follow at once: the systems read them before the next render
+    if (i) this.resyncView();
+  }
+
+  // What follows the view is put where the camera is now, without time passing.
+  resyncView() {
+    this.ctx.weather.update(0);
+    this.lightMap.update(0);
+    this.interiors.update(0);
+    this.atmosphere.update(0);
+    this.season.update(0);
+  }
+
+  // One view (`s`: the scene itself for the camera, or viewB) eases towards (tx, ty); `apply` writes it to the camera.
+  follow(s, tx, ty, dt, apply) {
     const cam = this.cameras.main;
     const hw = cam.width / 2;
     const hh = cam.height / 2;
-    if (Math.abs(cam.scrollX + hw - this.camOutX - this.shX) > 0.01 || Math.abs(cam.scrollY + hh - this.camOutY - this.shY) > 0.01) {
-      this.camX = cam.scrollX + hw;
-      this.camY = cam.scrollY + hh;
+    if (Number.isNaN(s.camX) || Number.isNaN(s.camOutX)) { s.camX = tx; s.camY = ty; s.shX = s.shY = 0; }
+    else if (apply && (Math.abs(cam.scrollX + hw - s.camOutX - s.shX) > 0.01 || Math.abs(cam.scrollY + hh - s.camOutY - s.shY) > 0.01)) {
+      s.camX = cam.scrollX + hw;
+      s.camY = cam.scrollY + hh;
     }
     const k = 1 - Math.pow(1 - this.zoomCfg.follow, dt * 60);
-    this.camX += (this.focus.x + this.look.x - this.camX) * k;
-    this.camY += (this.focus.y + this.look.y - this.camY) * k;
+    s.camX += (tx - s.camX) * k;
+    s.camY += (ty - s.camY) * k;
     const z = cam.zoom;
     const vw = cam.width / z / 2; // half of the visible world, so the view stays inside the map
     const vh = cam.height / z / 2;
-    const cx = this.worldW > vw * 2 ? Phaser.Math.Clamp(this.camX, vw, this.worldW - vw) : this.worldW / 2;
-    const cy = this.worldH > vh * 2 ? Phaser.Math.Clamp(this.camY, vh, this.worldH - vh) : this.worldH / 2;
+    const cx = this.worldW > vw * 2 ? Phaser.Math.Clamp(s.camX, vw, this.worldW - vw) : this.worldW / 2;
+    const cy = this.worldH > vh * 2 ? Phaser.Math.Clamp(s.camY, vh, this.worldH - vh) : this.worldH / 2;
     const snap = Phaser.Math.Clamp(1 - Math.abs(z - Math.round(z)) / SNAP_RANGE, 0, 1);
-    this.camOutX = cx + (Math.round(cx * z) / z - cx) * snap;
-    this.camOutY = cy + (Math.round(cy * z) / z - cy) * snap;
+    s.camOutX = cx + (Math.round(cx * z) / z - cx) * snap;
+    s.camOutY = cy + (Math.round(cy * z) / z - cy) * snap;
     // whole base px, added after the snap so the shake stays pixel-crisp; the view still stays inside the map
-    this.shX = this.worldW > vw * 2 ? Phaser.Math.Clamp(this.camOutX + this.ctx.motion.shakeX, vw, this.worldW - vw) - this.camOutX : 0;
-    this.shY = this.worldH > vh * 2 ? Phaser.Math.Clamp(this.camOutY + this.ctx.motion.shakeY, vh, this.worldH - vh) - this.camOutY : 0;
-    cam.setScroll(this.camOutX + this.shX - hw, this.camOutY + this.shY - hh);
+    s.shX = this.worldW > vw * 2 ? Phaser.Math.Clamp(s.camOutX + this.ctx.motion.shakeX, vw, this.worldW - vw) - s.camOutX : 0;
+    s.shY = this.worldH > vh * 2 ? Phaser.Math.Clamp(s.camOutY + this.ctx.motion.shakeY, vh, this.worldH - vh) - s.camOutY : 0;
+    if (apply) cam.setScroll(s.camOutX + s.shX - hw, s.camOutY + s.shY - hh);
   }
 
   setPaused(on) {
@@ -504,6 +578,7 @@ export class GameScene extends Phaser.Scene {
     else stepLookAhead(this.look, this.focus.vx, this.focus.vy, dt, this.cfgMotion.lookAhead, this.ctx.motion.reduced ? 0 : 1);
     this.updateZoom(dt);
     this.followCamera(dt);
+    updateFarCull(this, this.ctx.views); // scenery far outside every view leaves the display list
     this.crowd.update(dt);
     this.props.update(dt);
     this.play.update(dt);
@@ -528,5 +603,6 @@ export class GameScene extends Phaser.Scene {
     this.markers.update();
     this.beltTags.update();
     this.worldText.update();
+    this.viewStale = false; // everything that follows the view sits on the first one again
   }
 }

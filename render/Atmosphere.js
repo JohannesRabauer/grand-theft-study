@@ -13,6 +13,7 @@ import {
   rippleFrame, pickReflections, drift, hash01
 } from './atmosphereMath.js';
 import { hex, rgba } from './baseMath.js';
+import { pooled } from './Culling.js';
 
 const rgbHex = c => (Math.round(c[0] * 255) << 16) | (Math.round(c[1] * 255) << 8) | Math.round(c[2] * 255);
 const SHEEN = 'atmo-sheen';
@@ -160,9 +161,9 @@ export class Atmosphere {
     const { scene, cfg } = this;
     const grow = (list, n, make) => { while (list.length < n) list.push(make()); for (let i = n; i < list.length; i++) list[i].setVisible(false); };
     const depth = cfg.wet.depth;
-    grow(this.spr, Math.min(t.wet, 800), () => scene.add.image(0, 0, SHEEN, '0-0').setOrigin(0).setScale(this.ctx.res.inv).setDepth(depth).setVisible(false));
-    grow(this.refl, t.reflections, () => scene.add.image(0, 0, 'atmo-reflect', '0').setOrigin(0.5, 0).setScale(this.ctx.res.inv).setDepth(cfg.reflect.depth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
-    grow(this.rip, Math.min(t.ripples, 64), () => scene.add.image(0, 0, RIPPLE, '0').setScale(this.ctx.res.inv).setDepth(cfg.ripples.depth).setVisible(false));
+    grow(this.spr, Math.min(t.wet, 800), () => pooled(scene.add.image(0, 0, SHEEN, '0-0').setOrigin(0).setScale(this.ctx.res.inv).setDepth(depth).setVisible(false)));
+    grow(this.refl, t.reflections, () => pooled(scene.add.image(0, 0, 'atmo-reflect', '0').setOrigin(0.5, 0).setScale(this.ctx.res.inv).setDepth(cfg.reflect.depth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)));
+    grow(this.rip, Math.min(t.ripples, 64), () => pooled(scene.add.image(0, 0, RIPPLE, '0').setScale(this.ctx.res.inv).setDepth(cfg.ripples.depth).setVisible(false)));
     this.ripLive = 0;
     this.layoutKey = '';
     this.paintedWet = -1;

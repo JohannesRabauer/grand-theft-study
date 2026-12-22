@@ -94,7 +94,8 @@ export class ObjectiveArrow {
   update() {
     if (this.quest?.live) this.retarget(); // a race moves its goal and counts down every second
     if (!this.hasGoal || (this.done && !this.bike && !this.quest)) return;
-    const player = this.playerIndex === null ? this.game.focus : this.ctx.players[this.playerIndex];
+    // co-op: the centre of the shared view, or the first kid (the left half) while the pair is split
+    const player = this.playerIndex === null ? (this.ctx.coop?.split ? this.ctx.players[0] : this.game.focus) : this.ctx.players[this.playerIndex];
     const cam = this.cam;
     // player on screen in UI units: from the live scroll (worldView is only refreshed at render time)
     const { zoom } = cam;

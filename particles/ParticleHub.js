@@ -164,15 +164,18 @@ export class ParticleHub {
     }
     // streaks lean with the wind (about the sideways drift a drop gathers during its life)
     this.emitters.rain.emitter.particleRotate = -Math.atan2(wv.x * this.emitters.rain.cfg.windGain * 0.17, 290) / DEG;
-    const view = this.scene.cameras.main.worldView;
     this.total = this.live();
     this.glow.update();
     this.flashes.update(dt);
     this.surfaceFx(dt);
-    if (weather.intensity > 0.01) this.rain(dt, view);
-    this.ambient(dt, view);
-    this.seasonal(dt, view);
-    this.exhaust(dt, view);
+    const views = this.ctx.views; // one view, or two while a co-op pair is split: each half gets its rain, dust and leaves
+    for (let i = 0; i < views.n; i++) {
+      const view = views.list[i];
+      if (weather.intensity > 0.01) this.rain(dt, view);
+      this.ambient(dt, view);
+      this.seasonal(dt, view);
+      this.exhaust(dt, view);
+    }
   }
 
   rnd() { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }

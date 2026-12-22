@@ -10,6 +10,7 @@ import { waterBodies, buildBody, maskLayer, fallbackFrame, shoreLayer, flowPhase
 import { fx } from './pipelines/WaterFx.js';
 import { hex, lerp, rgb01 } from './baseMath.js';
 import { mapSeed } from '../scenes/GroundArt.js';
+import { seesRect } from '../camera/views.js';
 
 
 export class Water {
@@ -153,7 +154,7 @@ export class Water {
       fx.phase = flowPhase(this.time, this.cfg.flow);
       const active = this.ctx.lights.active;
       for (const b of this.bodies) {
-        const seen = b.ox + b.w > view.x && b.ox < view.right && b.oy + b.h > view.y && b.oy < view.bottom;
+        const seen = seesRect(this.ctx.views, b.ox, b.oy, b.ox + b.w, b.oy + b.h);
         b.image.setVisible(seen);
         b.shore.setVisible(seen);
         if (seen) this.#lights(b, active);
@@ -164,7 +165,7 @@ export class Water {
     const changed = f !== this.frame;
     this.frame = f;
     for (const b of this.bodies) {
-      const seen = b.ox + b.w > view.x && b.ox < view.right && b.oy + b.h > view.y && b.oy < view.bottom;
+      const seen = seesRect(this.ctx.views, b.ox, b.oy, b.ox + b.w, b.oy + b.h);
       b.image.setVisible(seen);
       b.shore.setVisible(seen);
       if (seen && changed) b.image.setTexture(b.frames[f]);

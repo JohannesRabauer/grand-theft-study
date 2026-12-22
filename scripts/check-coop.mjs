@@ -154,7 +154,7 @@ const settle = (th, a, b, ma, mb, seconds = 3) => { for (let t = 0; t < seconds 
 const mkPlayer = (index, x, y, speed = 0) => ({ index, x, y, pinned: false, move: { velSpeed: speed, vel: { x: speed, y: 0 }, tetherMult: 1, nudgeX: 0, nudgeY: 0 } });
 const ctx = { res: { w: 480, h: 270 }, players: [mkPlayer(0, 100, 100, 30)], input: { intents: [{ move: { x: 0, y: 0 } }, { move: { x: 0, y: 0 } }] } };
 const rig = new CameraRig(ctx, cam);
-assert.deepEqual(ctx.coop, { active: false, distance: 0, tetherRatio: 0 });
+assert.deepEqual(ctx.coop, { active: false, distance: 0, tetherRatio: 0, split: false });
 rig.update(1 / 60);
 assert.deepEqual({ x: rig.focus.x, y: rig.focus.y, speed: rig.focus.speed, cap: rig.focus.zoomCap }, { x: 100, y: 100, speed: 30, cap: Infinity }, 'one player: focus is the player, no zoom cap');
 assert.equal(ctx.coop.active, false);
@@ -172,6 +172,31 @@ near(ctx.coop.distance, 440);
 ctx.input.intents[0].move.x = -1;
 for (let i = 0; i < 200; i++) rig.update(1 / 60);
 assert.ok(ctx.players[0].move.tetherMult < 0.5, 'player 1 runs away: slowed');
+
+// ---- the split screen rule: only where the scene allows it; on above `at`, off below `back`, and no tether while it may split
+const sp = cam.coop.split;
+assert.ok(sp.enabled && sp.back < sp.at && sp.at <= 1, 'split limits: back < at <= 1 (it must split before the tether stops the pair)');
+assert.equal(ctx.coop.split, false, 'no split without ctx.splitAllowed');
+let allowed = true;
+ctx.splitAllowed = () => allowed;
+ctx.input.intents[0].move.x = 0;
+const apart = (d) => { ctx.players[0].x = 100; ctx.players[1].x = 100 + d; rig.update(1 / 60); };
+apart(T.maxDistance * (sp.at + 0.1));
+assert.equal(ctx.coop.split, true, 'far apart: split');
+assert.equal(rig.focus.zoomCap, Infinity, 'split: no fit zoom');
+assert.deepEqual(ctx.players.map(p => [p.move.tetherMult, p.move.nudgeX, p.move.nudgeY]), [[1, 0, 0], [1, 0, 0]], 'split: nobody is slowed or pulled');
+apart(T.maxDistance * ((sp.at + sp.back) / 2));
+assert.equal(ctx.coop.split, true, 'between the limits it stays split');
+apart(T.maxDistance * (sp.back - 0.1));
+assert.equal(ctx.coop.split, false, 'close again: one view');
+apart(T.maxDistance * ((sp.at + sp.back) / 2));
+assert.equal(ctx.coop.split, false, 'between the limits it stays joined');
+assert.equal(ctx.players[1].move.tetherMult, 1, 'no tether where the screen may split');
+apart(T.maxDistance * (sp.at + 0.1));
+allowed = false;
+rig.update(1 / 60);
+assert.equal(ctx.coop.split, false, 'not allowed (indoors): joined at once');
+delete ctx.splitAllowed;
 
 // ---- start players from the state
 const players2 = [{ character: 'frieda' }, { character: 'jannik' }];

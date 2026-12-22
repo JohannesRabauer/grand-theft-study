@@ -1,6 +1,7 @@
 import { addCircle } from '../physics/bodies.js';
 import { MASK } from '../physics/categories.js';
 import { newBalloon, popBalloon, tickBalloon } from './stickWorldLogic.js';
+import { sees } from '../camera/views.js';
 
 // Kirmes balloons (story 6.2): `balloon` map objects { color } tied to the `fair-stall` (stall art drawn here). Each balloon has a
 // static sensor body in the PROP category, so slingshot pebbles (PROJECTILE, which only sees PROP and STATIC, AD-3) report a
@@ -67,7 +68,6 @@ export class Balloons {
   update(dt) {
     const { cfg, ctx } = this;
     this.t += dt;
-    const v = this.scene.cameras.main.worldView;
     const wx = ctx.wind.vector.x;
     for (const b of this.items) {
       if (tickBalloon(b.state, dt)) {
@@ -75,7 +75,7 @@ export class Balloons {
         b.grow = 0;
         b.sprite.setVisible(true);
       }
-      if (b.state.popped || b.x < v.x - 32 || b.x > v.right + 32 || b.y < v.y - 32 || b.y > v.bottom + 32) continue;
+      if (b.state.popped || !sees(ctx.views, b.x, b.y, 32)) continue;
       const w = this.t * 1.8 + b.phase;
       if (b.grow < 1) b.grow = Math.min(1, b.grow + dt * 2.5);
       b.sprite.setPosition(b.x + wx * cfg.sway * Math.sin(w * 0.7), b.y + Math.sin(w) * cfg.bob)

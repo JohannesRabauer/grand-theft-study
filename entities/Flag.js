@@ -1,3 +1,4 @@
+import { sees } from '../camera/views.js';
 // Flags from map objects (type "flag"): a pole and a cloth built from a few segments that
 // streams along the wind (AD-7: the flag reads ctx.wind.vector and animates itself).
 // Weak wind lets the cloth droop short; strong wind stretches and ripples it.
@@ -43,7 +44,7 @@ export class Flags {
     this.t += dt;
     const c = this.cfg;
     for (const f of this.flags) {
-      const near = f.x > view.x - 32 && f.x < view.right + 32 && f.y > view.y - 32 && f.y < view.bottom + 64;
+      const near = (f.x > view.x - 32 && f.x < view.right + 32 && f.y > view.y - 32 && f.y < view.bottom + 64) || (this.ctx.views.split && sees(this.ctx.views, f.x, f.y, 64));
       if (!near) { if (f.objs[0].visible) f.objs.forEach(o => o.setVisible(false)); continue; }
       if (!f.objs[0].visible) f.objs.forEach(o => o.setVisible(true));
       const s = wind.strength;

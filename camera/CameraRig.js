@@ -5,6 +5,9 @@
 // effectiveZoom). It also runs the tether, writing the speed factor and pull into each player's MovementController,
 // and publishes `ctx.coop` { active, distance, tetherRatio }. With one player the focus is that player, the
 // cap is Infinity and nothing else is touched.
+// Split screen (`coop.split` in data/camera.json): where the scene allows it (`ctx.splitAllowed`, outdoors), the tether is off and a
+// pair that drifts further apart than `at` (fraction of the tether's maxDistance) gets a view each (`ctx.coop.split`); they share
+// one view again once they are closer than `back`. Where it is not allowed the tether holds the pair together as before.
 import { weightedCenter, fitZoom } from './rigMath.js';
 import { Tether } from './tetherMath.js';
 
@@ -16,7 +19,7 @@ export class CameraRig {
     this.view = { w: ctx.res.w, h: ctx.res.h };
     this.tether = new Tether(cfg.tether, ctx.res.w / ctx.res.h);
     this.zoomMin = cfg.ladder && ctx.res.scale >= 2 ? cfg.ladder.steps[cfg.ladder.steps.length - 1] : cfg.min; // the lowest zoom stop of the tier
-    ctx.coop = { active: false, distance: 0, tetherRatio: 0 };
+    ctx.coop = { active: false, distance: 0, tetherRatio: 0, split: false };
   }
 
   update(dt) {
@@ -32,7 +35,7 @@ export class CameraRig {
     weightedCenter(focus, players, cfg.coop.pinnedWeight);
     const coop = ctx.coop;
     coop.active = players.length > 1;
-    if (!coop.active) { focus.zoomCap = Infinity; return; }
+    if (!coop.active) { focus.zoomCap = Infinity; coop.split = false; return; }
     focus.zoomCap = fitZoom(players, focus.x, focus.y, this.view, cfg.coop.fitMargin, this.zoomMin, cfg.max);
     const [a, b] = players;
     const th = this.tether;
@@ -40,11 +43,17 @@ export class CameraRig {
     th.update(dt, a, b, intents[0].move, intents[1].move);
     coop.distance = th.distance;
     coop.tetherRatio = th.ratio;
+    const split = cfg.coop.split;
+    const free = !!split?.enabled && !!ctx.splitAllowed?.();
+    if (!free) coop.split = false;
+    else if (!coop.split && th.ratio > split.at) coop.split = true;
+    else if (coop.split && th.ratio < split.back) coop.split = false;
+    if (coop.split) focus.zoomCap = Infinity; // each half follows its own kid
     for (let i = 0; i < 2; i++) {
       const mv = players[i].move;
-      mv.tetherMult = th.speed[i];
-      mv.nudgeX = th.pullX[i];
-      mv.nudgeY = th.pullY[i];
+      mv.tetherMult = free ? 1 : th.speed[i];
+      mv.nudgeX = free ? 0 : th.pullX[i];
+      mv.nudgeY = free ? 0 : th.pullY[i];
     }
   }
 }

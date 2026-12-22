@@ -6,7 +6,8 @@ import { CAT } from '../../physics/categories.js';
 const mapBodies = (gs) => Phaser.Physics.Matter.Matter.Composite.allBodies(gs.matter.world.localWorld)
   .filter(b => ![CAT.STATIC, CAT.NPC, CAT.ANIMAL].includes(b.collisionFilter.category)).length;
 // Parking decorations deliberately disappear when a dropped map bike is rebuilt at its origin.
-const mapChildren = gs => gs.children.length - gs.parking.dropped.reduce((n, b) => n + (b.icon?.scene ? 1 : 0) + (b.chain?.scene ? 1 : 0), 0);
+// every live object of the scene: the display list plus the pool members and far scenery kept off it (render/Culling.js)
+const mapChildren = gs => gs.children.length + (gs.offList?.size ?? 0) - gs.parking.dropped.reduce((n, b) => n + (b.icon?.scene ? 1 : 0) + (b.chain?.scene ? 1 : 0), 0);
 
 export const worldDoors = {
   name: 'worldDoors',

@@ -61,7 +61,7 @@ import { karate } from './karate.js';
 import { traffic } from './traffic.js';
 import { driving } from './driving.js';
 import { hits } from './hits.js';
-import { coopMenu, coopCommute, coopChase } from './coop.js';
+import { coopMenu, coopCommute, coopSplit, coopChase } from './coop.js';
 import { school } from './school.js';
 import { schoolEvents } from './school-events.js';
 import { dayFlow } from './dayflow.js';
@@ -71,4 +71,4 @@ import { openWorld } from './open-world.js';
 import { fullDay } from './fullday.js';
 import { effects } from './effects.js';
 
-export const scenarios = [rideToSchool, turfChase, chaseLevels, grownups, talk, pedestrians, slingshot, weather, snow, ambience, vegetation, buildings, water, particles, atmosphere, motion, season, effects, critters, prompts, dayClock, language, quality, pause, screenStack, hints, commute, shop, quests, missions, progress, stickers, achievements, lernbuch, parent, activities, minimap, explore, phone, important, uikit, age, audio, music, twoPlayers, characters, skateboard, tricks, skatepark, skates, crowdCleanup, worldDoors, quitAndSecondRun, coopMenu, coopCommute, coopChase, learning, grades, minigames, vehicles, newRides, throwingStick, stick, defense, belts, traffic, driving, hits, karate, school, schoolEvents, dayFlow, zeugnis, home, openWorld, fullDay, interiors, street];
+export const scenarios = [rideToSchool, turfChase, chaseLevels, grownups, talk, pedestrians, slingshot, weather, snow, ambience, vegetation, buildings, water, particles, atmosphere, motion, season, effects, critters, prompts, dayClock, language, quality, pause, screenStack, hints, commute, shop, quests, missions, progress, stickers, achievements, lernbuch, parent, activities, minimap, explore, phone, important, uikit, age, audio, music, twoPlayers, characters, skateboard, tricks, skatepark, skates, crowdCleanup, worldDoors, quitAndSecondRun, coopMenu, coopCommute, coopSplit, coopChase, learning, grades, minigames, vehicles, newRides, throwingStick, stick, defense, belts, traffic, driving, hits, karate, school, schoolEvents, dayFlow, zeugnis, home, openWorld, fullDay, interiors, street];

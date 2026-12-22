@@ -8,6 +8,15 @@ phone is roughly 4 to 6 times slower than this desktop; the target for the logic
 **Result: Medium worst case (scenario e) costs about 0.2 ms per update on the desktop (before: 0.25 to 0.4 ms), 15 times
 below the budget.** The remaining risk is rendering on the phone GPU, which was not measured (see Limitations).
 
+## 2026-12 addendum: the display list
+
+The numbers below predate the visual overhaul (epic 16). With it, drawing became the larger half of a frame on the CPU, and a
+profile (`bench-cdp.mjs --cpu x --prep ... --expr ...`) showed it follows the length of the display list, not what is on screen.
+`render/Culling.js` now keeps hidden pool members and far-away scenery out of the list (about 3650 -> 650 objects in the town)
+and sorts it in one pass. Alternating old/new in one headless run, co-op in the park, ms per frame (update / draw):
+shared view 3.9 / 8.0 -> 4.1 / 5.4, split screen 1.1 / 2.8 -> 1.0 / 1.8 (two separate runs on a busy machine: compare within a
+pair only). Details and rules: HANDOFF.md, "Draw-list diet".
+
 ## How it was measured
 
 `play.html?bench` loads `scripts/bench.js` (see the README for the flag list). The game loop is put to sleep and

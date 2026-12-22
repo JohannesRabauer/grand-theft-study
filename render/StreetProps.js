@@ -2,10 +2,12 @@
 // letterboxes, recycling bins, parked bikes, street signs, the kiosk and the Pfand machine) as y-sorted images. A fixed pool of
 // images (the tier's `streetProps`, made at map load so the display list never grows while playing) is lent to the props near the
 // view and taken back when they leave it; the props are static, so the check runs a few times a second. Props never collide.
+import { pooled } from './Culling.js';
 import { STREET_ATLAS, frameKey, FRAME_SIZE } from '../scenes/StreetArt.js';
 import { outdoorInfo } from '../scenes/BuildingArt.js';
 import { mapSeed } from '../scenes/GroundArt.js';
 import { streetInfo } from './streetMath.js';
+import { sees } from '../camera/views.js';
 
 export class StreetProps {
   constructor(scene, ctx, cfg) {
@@ -26,7 +28,7 @@ export class StreetProps {
     const info = streetInfo(map, mapSeed(map, ctx.world.id), outdoorInfo(map, ctx.world.id), cfg);
     this.props = info.props;
     const n = Math.min(ctx.quality.tier.streetProps ?? 0, this.props.length);
-    this.free = Array.from({ length: n }, () => scene.add.image(0, 0, STREET_ATLAS, frameKey('hydrant', 0)).setScale(ctx.res.inv).setVisible(false));
+    this.free = Array.from({ length: n }, () => pooled(scene.add.image(0, 0, STREET_ATLAS, frameKey('hydrant', 0)).setScale(ctx.res.inv).setVisible(false)));
     for (const p of this.props) p.img = null;
     this.acc = cfg.tick;
   }
@@ -48,7 +50,7 @@ export class StreetProps {
     const x0 = v.x - m, x1 = v.right + m, y0 = v.y - m, y1 = v.bottom + m + 20;
     const free = this.free;
     for (const p of this.props) {
-      const seen = p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1;
+      const seen = (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) || (this.ctx.views.split && sees(this.ctx.views, p.x, p.y, m + 20));
       if (seen && !p.img) {
         const img = free.pop();
         if (!img) continue; // pool exhausted: this one stays bare until another leaves

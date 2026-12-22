@@ -2,8 +2,11 @@
 // All functions are allocation-free: results go into caller-owned objects or are plain numbers.
 
 // How far (px) a point lies outside the view rectangle; negative inside it. v = { cx, cy, hw, hh }.
+// With a second view (`v.b`, a split co-op screen) it is the distance to the nearer of the two.
 export function outsideView(x, y, v) {
-  return Math.max(Math.abs(x - v.cx) - v.hw, Math.abs(y - v.cy) - v.hh);
+  const d = Math.max(Math.abs(x - v.cx) - v.hw, Math.abs(y - v.cy) - v.hh);
+  const b = v.b;
+  return b ? Math.min(d, Math.max(Math.abs(x - b.cx) - b.hw, Math.abs(y - b.cy) - b.hh)) : d;
 }
 
 // Spawn candidates are parallel arrays (xs, ys, weight) with `taken[i] = 1` for occupied markers.

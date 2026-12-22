@@ -1,3 +1,4 @@
+import { sees } from '../camera/views.js';
 // Phone lookouts (story 7.2, ctx.lookouts): bullies with a phone who stand at the map objects `lookout` and watch (data/chase.json `lookout`).
 // A player inside the radius who is not hidden is noticed: first a "?" over the lookout's head and its ring turns red, and only after
 // `noticeSeconds` of staying in sight the lookout spots (`lookout:spotted` { id, player, level }, an "!" and the phone to the ear): the gang is called
@@ -64,11 +65,10 @@ export class Lookouts {
   // The sprites, the rings and the "?" and "!" over the heads.
   draw() {
     const { gfx } = this;
-    const view = this.scene.cameras.main.worldView;
     gfx.clear();
     const R = this.cfg.radius;
     for (const s of this.spots) {
-      const near = s.x > view.x - R && s.x < view.right + R && s.y > view.y - R && s.y < view.bottom + R;
+      const near = sees(this.ctx.views, s.x, s.y, R);
       s.sprite.setVisible(near);
       if (!near) continue;
       const calling = s.calling > 0;

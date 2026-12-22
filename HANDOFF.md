@@ -71,6 +71,27 @@ The user's brief: more fun, a real progression instead of "from zero to hero", t
 
 Not done: the star and giver art has only been looked at in the running game, not through `scripts/shots.mjs` against `docs/art-limits.json`; the new missions' race times (`ufer-tour` 38 s, `ring-rally` 55 s) are estimates, not played; the headless smoke (`bench-cdp.mjs --smoke`) did not start on the build machine ("game did not start"), the smoke was run in a browser tab instead.
 
+## Co-op split screen (built, not yet played by the user)
+
+The user asked that two kids are no longer bound together outdoors. Rule (`camera/CameraRig.js`, `data/camera.json` `coop.split`): where `ctx.splitAllowed()` is true (outdoors, not `game.splitOff`) there is **no tether**; further apart than `at` x the tether distance the screen splits (`ctx.coop.split`, event `coop:split { on }`), closer than `back` it joins again. Indoors (school, shops, lessons, minigames) the pair shares one view with the old tether, and entering a building brings both in as before.
+
+- **How it draws:** still one camera. `GameScene` overrides `cameras.render`: with a split it draws the world twice, the left half on player 1 and the right half on player 2 (`showView`), and between the passes re-runs the things that follow the view with `update(0)` (`resyncView`: weather overlay, light map, interiors, atmosphere, season). The HUD scene is untouched (one HUD across both halves, a divider from `ui/hud/CoopModule.js`).
+- **`ctx.views`** (`camera/views.js`): `{ split, n, a, b, list }`, each view both as centre/half size and as a rectangle. Anything that culls or spawns by the view must ask `sees` / `seesRect` / `centreDist2` or loop over `views.list` up to `views.n`, never `cameras.main.worldView` alone, or it will be missing in the right half. Already converted: buildings, street props, street lights, vegetation nudge, water, flags, balloons, lookouts, critters, props (wake/sleep), crowd (spawn, despawn), traffic sprites, bully spawn points, particles (rain, ambient, seasonal, exhaust), puddles.
+- **Gotcha (cost a long hunt):** while the pair shares one view, `ctx.views.a` is deliberately the camera's `worldView` as of its last render, exactly what the systems read before; feeding them the fresher follow position shifted the seeded smoke runs (`openWorld` failed, but only after other scenarios). And the `cameras.render` wrapper must wrap the original (`cams.renderOnce`), because the camera manager outlives a scene restart.
+- **Not converted / known limits:** pools are still sized for one view (crowd cap, light budget, prop cap are shared by both halves); the objective arrow points from player 1 only while split; mouse aiming assumes the full-width view; a caught kid goes home alone where the screen may split (the old "rejoin next to the sibling" only applies indoors / with `splitOff`).
+- **Tests:** scripted runs set `game.splitOff = true` (`scripts/smoke/env.js`), so the older co-op scenarios keep the shared view; the `coopSplit` scenario switches it on. The rig's rule is in `scripts/check-coop.mjs`.
+- Districts are now tracked per kid (`entities/Explore.js` `district[]`), so either kid discovers and names a district.
+
+## Draw-list diet (perf pass after the split screen)
+
+A CPU profile of steady play (`node scripts/bench-cdp.mjs --cpu x --prep "<js>" --expr "<js>" --top 40`: `--prep` runs unprofiled, `--expr` is profiled) showed that the cost of a frame follows the **length of the scene's display list**: every object in it costs about a microsecond a frame whether it draws or not (depth sort, the visit in each render pass, the cull test; twice on a split screen). The town had about 3650 objects in the list with some 300 on screen. Now about 650. Measured alternately in one process: drawing CPU down by a third, the whole frame by 20 to 30 percent. GPU cost (bloom, grade, light map) is untouched and was not measured.
+
+All of it is in `render/Culling.js`:
+- `installDepthSort(displayList)`: a one-pass insertion sort with a tie-break on `_seq` (creation order) instead of Phaser's merge sort of the whole list. Equal depths draw in creation order whatever left and rejoined the list.
+- `pooled(img)`: the image is in the list only while visible. Used by the pools (snow cover, wet sheen, skids, puffs, building pieces and panes, street props, lamp glows, aim dots, flakes, puddles, prop shadows, season overlays).
+- `farCulled(img)`: for scenery that stays put (crowns, hedges, lamps, stars): also out of the list while more than 160 px outside every view; `updateFarCull` (GameScene.update) checks an eighth per frame and everything when a view jumps.
+- **Rules:** plain `Phaser.GameObjects.Image` only (Matter images and container children have their own `visible`); `scene.children.list` no longer holds hidden pool members, so never search it for them (keep your own array); new pools and placed scenery should use the two helpers.
+
 ## What to build next
 
 Open stories: none except the parked 2.6. **Still open for the user:** the Klasse 3 boss (Rocco the Rowdy Boss, trait `unshakable`) is an assumption in `data/chase.json` `boss` and the i18n texts `boss.*`; the real-phone frame rate has never been measured (`docs/CROSS-BROWSER.md` and `docs/PERFORMANCE.md` hold the protocol and the by-hand browser checklist); a few Sachkunde facts were written from memory (see Gotchas).

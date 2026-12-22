@@ -22,7 +22,14 @@
     "fitMargin": { "x": 48, "y": 40 },
     "pinnedWeight": 0.6,
     "edgeIndicator": 0.7,
-    "ringColors": ["#4dd2ff", "#ffb347"]
+    "ringColors": ["#4dd2ff", "#ffb347"],
+    "split": {
+      "_doc": "Split screen for two players outdoors: no tether; further apart than `at` (fraction of tether.maxDistance) each kid gets a half of the screen, closer than `back` they share one view again. `zoom`: the zoom factor of the halves (config units, like `max`). enabled false = the tether holds the pair together everywhere.",
+      "enabled": true,
+      "at": 0.9,
+      "back": 0.7,
+      "zoom": 0.75
+    }
   },
   "tether": {
     "_doc": "maxDistance in world px (box norm, vertical scaled by the view aspect); soft: fraction of it where the leader slows; minLead: leader speed factor at the limit; frozenFloor: same when the other is pinned; trailBonus: extra speed of the trailing player; response: smoothing per second; pullGain/pullMax: gentle pull (px/s per ratio unit, cap) beyond the limit",

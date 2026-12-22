@@ -10,9 +10,11 @@
 // louder: its `radiusMul` widens the radius). Crates and boxes break into debris (`debrisFx` names the emitter: wood splinters or
 // paper scraps) and emit `prop:broken` { prop, x, y, source, player } (the loot of crates and boxes listens to it). Tools call `knock`; props with `perch` (cans on a
 // fence, frisbees and kites stuck in trees) are static until knocked and then fall to the ground (`perchFly` seconds free of walls).
+import { pooled } from '../render/Culling.js';
 import { addCircle, addRect, setPropFlying } from '../physics/bodies.js';
 import { CAT } from '../physics/categories.js';
 import { ScaledPen } from '../scenes/NpcArt.js';
+import { centreDist2, sees } from '../camera/views.js';
 
 // One dithered contact-shadow texture under every prop (story 16.4), authored on the 24x32 grid of the figures.
 function contactTexture(scene, res) {
@@ -73,7 +75,7 @@ export class Props {
     this.matter.body.setMass(body, k.mass);
     if (o.perch) this.matter.body.setStatic(body, true);
     const sprite = this.scene.add.image(x, y, k.texture).setScale(this.ctx.res.inv).setVisible(false);
-    const shade = this.scene.add.image(x, y, 'prop-contact').setScale(this.ctx.res.inv * Math.max(0.5, k.size / 8), this.ctx.res.inv).setVisible(false);
+    const shade = pooled(this.scene.add.image(x, y, 'prop-contact').setScale(this.ctx.res.inv * Math.max(0.5, k.size / 8), this.ctx.res.inv).setVisible(false));
     const prop = { id: o.id, kind: o.kind, k, body, sprite, shade, alive: true, awake: false, tipped: false, cool: 0, hp: k.hp ?? Infinity, flyT: 0 };
     this.sleeping.set(body, true);
     return prop;
@@ -154,18 +156,21 @@ export class Props {
   cull() {
     const cam = this.scene.cameras.main;
     const v = cam.worldView;
-    const m = this.cfg.margin;
     const mid = cam.midPoint;
+    const views = this.ctx.views;
+    const split = views.split; // a co-op pair apart: two views, and the props near either one are awake
+    const m = this.cfg.margin;
     const cap = this.ctx.quality.tier.maxProps;
     const list = this.order;
-    list.sort((a, b) => dist2(a, mid) - dist2(b, mid));
+    if (split) list.sort((a, b) => centreDist2(views, a.body.position.x, a.body.position.y) - centreDist2(views, b.body.position.x, b.body.position.y));
+    else list.sort((a, b) => dist2(a, mid) - dist2(b, mid));
     let awake = 0;
     const generation = ++this.cullGeneration;
     for (const p of list) {
       if (!p.alive) continue;
       if (p.cullGeneration === generation) continue;
       const { x, y } = p.body.position;
-      const near = (x > v.x - m && x < v.right + m && y > v.y - m && y < v.bottom + m) || this.nearBully(x, y);
+      const near = (split ? sees(views, x, y, m) : x > v.x - m && x < v.right + m && y > v.y - m && y < v.bottom + m) || this.nearBully(x, y);
       const group = p.playGroup?.parts;
       const count = group?.length ?? 1;
       const want = near && awake + count <= cap;

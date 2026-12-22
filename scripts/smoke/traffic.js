@@ -139,7 +139,8 @@ export const traffic = {
     step(60 * 21);
     assert('coins nobody picks up are gone after 20 s', left >= 3 && ctx.loot.items.filter(i => i.active && i.kind === 'coin').length === 0);
     const bodies0 = bodies();
-    const children0 = gs.children.list.length;
+    const objects = () => gs.children.list.length + (gs.offList?.size ?? 0); // with what is kept off the display list (render/Culling.js)
+    const children0 = objects();
 
     // ---- a slow bus touching a kid does not hit
     calm();
@@ -270,7 +271,7 @@ export const traffic = {
     step(120);
     assert('the bubbles, flung vehicles and tumbles are all over; no bodies leaked', live('trafficBubbles') === 0 && live('traffic-slides') === 0 && !ctx.players.some(p => tr.tumbling(p.index)) && bodies() === bodies0, `bodies ${bodies0} -> ${bodies()}`);
     assert('no body force was applied to people or animals during the whole scenario', !forced.some(c => [CAT.NPC, CAT.ANIMAL, CAT.BULLY].includes(c)), `${forced.length} forces`);
-    assert('the display list only grew by the lying vehicles of the kids', gs.children.list.length - children0 < 14, `${gs.children.list.length - children0}`);
+    assert('the display list only grew by the lying vehicles of the kids', objects() - children0 < 14, `${objects() - children0}`);
 
     for (const [n, fn] of handlers) ctx.events.off(n, fn);
     Body.applyForce = applyForce;

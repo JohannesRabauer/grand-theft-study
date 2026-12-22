@@ -11,6 +11,8 @@
 import { BLD_ATLAS, CHIMNEY, AWNING, PALS, litKey, outdoorInfo, rimKey } from '../scenes/BuildingArt.js';
 import { clamp01, hex } from './baseMath.js';
 import { ROOFS, chimneyTiles, facadeLook, roofEdges, windowList, windowLit } from './buildingMath.js';
+import { sees, seesRect } from '../camera/views.js';
+import { pooled } from './Culling.js';
 
 const CELL = 16;
 const CHUNK = 12; // tiles per side of one blitter
@@ -66,7 +68,7 @@ export class Buildings {
       }
       for (const [tx, ty] of chimneyTiles(info, b)) piece(tx, ty, tx * CELL + (CELL - CHIMNEY.w) / 2, (ty + 1) * CELL - 2 - 22.5, `chim-${pal}`, (ty + 1) * CELL - 1);
     }
-    const make = n => Array.from({ length: n }, () => scene.add.image(0, 0, BLD_ATLAS, litKey('w', 0, 0)).setOrigin(0).setScale(inv).setVisible(false));
+    const make = n => Array.from({ length: n }, () => pooled(scene.add.image(0, 0, BLD_ATLAS, litKey('w', 0, 0)).setOrigin(0).setScale(inv).setVisible(false))); // off the display list while hidden
     this.spare = make(cfg.pool.pieces);
     this.free = make(cfg.pool.panes).map(i => i.setDepth(cfg.windows.depth));
     this.wins = windowList(info).map(w => ({ ...w, level: 0, img: null, handle: null, d: 0 }));
@@ -113,7 +115,7 @@ export class Buildings {
     const cy = view.centerY;
     this.cand.length = 0;
     for (const w of wins) {
-      const seen = w.x > view.x - 12 && w.x < view.right + 12 && w.y > view.y - 12 && w.y < view.bottom + 12;
+      const seen = sees(ctx.views, w.x, w.y, 12);
       const lit = windowLit(minute, w, cfg);
       const target = lit ? bright : 0;
       if (!seen && !w.img && !w.handle) { w.level = target; continue; }
@@ -136,7 +138,7 @@ export class Buildings {
   #cull() {
     const v = this.scene.cameras.main.worldView;
     for (const c of this.chunks) {
-      const show = c.x1 > v.x - CULL && c.x0 < v.right + CULL && c.y1 > v.y - CULL && c.y0 < v.bottom + CULL;
+      const show = seesRect(this.ctx.views, c.x0, c.y0, c.x1, c.y1, CULL);
       if (show && !c.imgs) this.#lend(c);
       else if (!show && c.imgs) this.#drop(c);
     }

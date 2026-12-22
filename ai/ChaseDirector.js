@@ -17,6 +17,7 @@ import { escapeVerdict, wantedKinds, offView } from './chaseLogic.js';
 import { Perception } from './Perception.js';
 import { BullyFSM, S } from './BullyFSM.js';
 import { BullyPool } from '../entities/Bully.js';
+import { sees } from '../camera/views.js';
 
 const STATE_COLORS = { IDLE: 0xaaaaaa, CHASE: 0xff4d4d, SEARCH: 0xffc24d, DISTRACTED: 0x4dd2ff, GIVE_UP: 0x9a9a9a, CAUGHT: 0xff4dff, STUMBLE: 0xffe14d };
 
@@ -187,7 +188,7 @@ export class ChaseDirector {
     for (const s of this.spawns) {
       const d = this.nearestDist(s.x, s.y);
       if (d > farD) { farD = d; far = s; }
-      if (d < need || d >= bestD || !offView(s.x, s.y, cx, cy, hw, hh, margin) || this.occupied(s, sep)) continue;
+      if (d < need || d >= bestD || !offView(s.x, s.y, cx, cy, hw, hh, margin) || (this.ctx.views.split && sees(this.ctx.views, s.x, s.y, margin)) || this.occupied(s, sep)) continue;
       bestD = d;
       best = s;
     }
@@ -216,7 +217,7 @@ export class ChaseDirector {
     const hh = cam.height / cam.zoom / 2 + margin;
     const cx = cam.scrollX + cam.width / 2;
     const cy = cam.scrollY + cam.height / 2;
-    return Math.abs(x - cx) < hw && Math.abs(y - cy) < hh;
+    return (Math.abs(x - cx) < hw && Math.abs(y - cy) < hh) || (this.ctx.views.split && sees(this.ctx.views, x, y, margin));
   }
 
   despawn(b, reason) {

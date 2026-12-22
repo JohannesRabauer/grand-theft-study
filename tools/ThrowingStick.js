@@ -1,3 +1,4 @@
+import { pooled } from '../render/Culling.js';
 import { Tool, updateAimDir } from './Tool.js';
 import { CAT, MASK } from '../physics/categories.js';
 import { addProjectile } from '../physics/bodies.js';
@@ -50,7 +51,7 @@ export class ThrowingStick extends Tool {
     this.shadow = scene.add.image(0, 0, 'proj-shadow').setScale(inv * 1.4).setVisible(false);
     this.band = scene.add.graphics().setDepth(9000);
     this.dots = [];
-    for (let i = 0; i < ctx.quality.maxOf('aimDots'); i++) this.dots.push(scene.add.image(0, 0, 'aim-dot').setScale(inv).setDepth(8900).setVisible(false));
+    for (let i = 0; i < ctx.quality.maxOf('aimDots'); i++) this.dots.push(pooled(scene.add.image(0, 0, 'aim-dot').setScale(inv).setDepth(8900).setVisible(false)));
     this.dotsShown = 0;
     scene.matter.world.on('collisionstart', ev => this.onCollide(ev));
     scene.matter.world.on('collisionactive', ev => this.onCollide(ev));

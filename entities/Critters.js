@@ -4,6 +4,7 @@
 // `duck:fed` { player, ducks }.
 import { C, Critter } from '../services/critterLogic.js';
 import { shadeSprite } from '../render/spriteShadeMath.js';
+import { sees } from '../camera/views.js';
 
 function makeTextures(scene, res) {
   const s = res.scale;
@@ -106,8 +107,7 @@ export class Critters {
       if (!c.visible) continue;
       if (c.kind === 'duck' && (c.ripple -= dt) <= 0) { // a duck on the pond leaves rings behind it (water ripples, story 16.8)
         c.ripple = this.cfg.duck.rippleEvery;
-        const v = this.scene.cameras.main.worldView;
-        if (c.x > v.x - 16 && c.x < v.right + 16 && c.y > v.y - 16 && c.y < v.bottom + 16) ctx.particles.emit('ripple', c.x, c.y + 2);
+        if (sees(ctx.views, c.x, c.y, 16)) ctx.particles.emit('ripple', c.x, c.y + 2);
       }
       const bob = c.state === C.IDLE && c.kind === 'pigeon' ? Math.max(0, Math.sin(c.phase)) * 1.5 : 0;
       const flap = c.state === C.FLEE ? Math.sin(c.phase * 4) * 0.25 : 0;

@@ -1,3 +1,4 @@
+import { pooled } from '../render/Culling.js';
 // Pools (AD-8). Everything is allocated once at the largest tier size; a tier change only moves
 // the active cap, so nothing is created or destroyed after startup.
 
@@ -16,7 +17,7 @@ export class FadePool {
     this.cap = ctx.quality.tier[capKey];
     this.next = 0;
     this.sprites = [];
-    for (let i = 0; i < max; i++) this.sprites.push(scene.add.image(0, 0, key).setDepth(depth).setVisible(false));
+    for (let i = 0; i < max; i++) this.sprites.push(pooled(scene.add.image(0, 0, key).setDepth(depth).setVisible(false))); // off the display list while hidden
     this.age = new Float32Array(max);
     this.life = new Float32Array(max); // 0 = free
     this.a0 = new Float32Array(max);

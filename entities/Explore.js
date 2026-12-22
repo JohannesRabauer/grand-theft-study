@@ -9,6 +9,7 @@
 // Events: star:found { player, id, n, total }, star:milestone { n, cents, xp }, explore:enter { id, first },
 // explore:district { id, n, total, player }, rank:up { player, rank, level, opens }.
 // Test hook: SCHULWEG_GAME.exploreOff (scripts/smoke/env.js) switches all of it off for the scripted runs.
+import { farCulled } from '../render/Culling.js';
 import { districtAt, districtKey, districtsFound, giverState, milestoneAt, missionsOpenedAt, rankFor, ranksGained, starKey, starsFound } from '../services/exploreLogic.js';
 import { withSeededRandom } from '../ui/uiKit.js';
 
@@ -25,7 +26,7 @@ export class Explore {
     this.givers = [];
     this.t = 0;
     this.scan = 0;
-    this.district = null;
+    this.district = Array(ctx.maxPlayers).fill(null); // the district each kid stands in
     this.levels = ctx.state.players.map(p => p.level);
     // a Phaser text takes a random texture key: made with Math.random swapped out, so the seeded smoke runs keep their sequences
     this.labels = withSeededRandom(() => Array.from({ length: ctx.maxPlayers }, () => scene.add.text(0, 0, '', { ...LABEL, resolution: ctx.res.scale }).setOrigin(0.5).setDepth(8100).setVisible(false)));
@@ -49,19 +50,20 @@ export class Explore {
     return best;
   }
 
-  rank(player = 0) { return rankFor(this.cfg, this.ctx.state.players[player]?.level ?? 1); }
+  // The rank of one kid, or (no argument) of the family: the best kid's.
+  rank(player) { return rankFor(this.cfg, player === undefined ? this.level() : this.ctx.state.players[player]?.level ?? 1); }
 
   loadMap() {
     const { ctx, scene } = this;
     const ts = ctx.map.tileSize;
     const inv = ctx.res.inv;
-    this.district = null;
+    this.district.fill(null);
     for (const o of ctx.map.objects) {
       if (o.type === 'star' && !this.flags[starKey(o.id)]) {
         const x = (o.x + 0.5) * ts;
         const y = (o.y + 0.5) * ts;
-        const glow = scene.add.image(x, y - 4, 'explore-glow').setScale(inv).setDepth(y - 1).setAlpha(0.5);
-        const sprite = scene.add.image(x, y - 4, 'explore-star').setScale(inv).setDepth(y + 2);
+        const glow = farCulled(scene.add.image(x, y - 4, 'explore-glow').setScale(inv).setDepth(y - 1).setAlpha(0.5));
+        const sprite = farCulled(scene.add.image(x, y - 4, 'explore-star').setScale(inv).setDepth(y + 2));
         this.stars.push({ o, x, y, sprite, glow, phase: (o.x * 7 + o.y * 13) % 10 });
       } else if (o.type === 'mission-trigger') {
         const x = (o.x + 0.5) * ts;
@@ -144,24 +146,28 @@ export class Explore {
     star.glow.destroy();
   }
 
-  // The district under the first kid in play: a name on entering, a discovery the first time.
+  // The district under each kid: a name on entering, a discovery the first time (for the family, whoever gets there). Two kids
+  // walking together name a district once: the second one entering where the first already stands says nothing.
   watchDistrict() {
     const { ctx, cfg } = this;
-    const p = ctx.players.find(k => k.alive && !k.pinned);
-    if (!p) return;
     const ts = ctx.map.tileSize;
-    const d = districtAt(cfg, ctx.world.id, Math.floor(p.x / ts), Math.floor(p.y / ts));
-    const id = d?.id ?? null;
-    if (id === this.district) return;
-    this.district = id;
-    if (!id) return;
-    const first = !this.flags[districtKey(id)];
-    if (first) {
-      ctx.state.dispatch('flags.set', { key: districtKey(id) });
-      if (cfg.districtXp > 0) for (const k of ctx.players) ctx.state.dispatch('xp.add', { player: k.index, amount: cfg.districtXp });
-      ctx.events.emit('explore:district', { id, n: this.districts, total: cfg.districts.length, player: p.index });
+    for (const p of ctx.players) {
+      if (!p.alive || p.pinned) continue;
+      const d = districtAt(cfg, ctx.world.id, Math.floor(p.x / ts), Math.floor(p.y / ts));
+      const id = d?.id ?? null;
+      if (id === this.district[p.index]) continue;
+      this.district[p.index] = id;
+      if (!id) continue;
+      const first = !this.flags[districtKey(id)];
+      if (first) {
+        ctx.state.dispatch('flags.set', { key: districtKey(id) });
+        if (cfg.districtXp > 0) for (const k of ctx.players) ctx.state.dispatch('xp.add', { player: k.index, amount: cfg.districtXp });
+        ctx.events.emit('explore:district', { id, n: this.districts, total: cfg.districts.length, player: p.index });
+      }
+      let shared = false;
+      for (const k of ctx.players) if (k !== p && this.district[k.index] === id) shared = true;
+      if (first || !shared) ctx.events.emit('explore:enter', { id, first, player: p.index });
     }
-    ctx.events.emit('explore:enter', { id, first });
   }
 
   talk(g, player) {

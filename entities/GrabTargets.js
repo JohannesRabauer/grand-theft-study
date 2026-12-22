@@ -26,6 +26,7 @@ import { addSensor } from '../physics/bodies.js';
 import { createGrab, inRearZone, mayStart, startGrab, stepGrab } from '../vehicles/grabLogic.js';
 import { buildRoute, buildSpeedProfile, easeHeading, profileAt, routeAt } from '../vehicles/routeLogic.js';
 import { approachSpeed, arcAhead, followSpeed, gapAhead, stopSpeed, trafficFootprintFree } from '../vehicles/trafficLogic.js';
+import { sees } from '../camera/views.js';
 
 const DEG = Math.PI / 180;
 const CULL = 160; // px around the view where a vehicle's sprite is drawn (the zoomed-out view and its easing included)
@@ -194,7 +195,7 @@ export class GrabTargets {
       routeAt(t.route, t.s, this.pt);
       t.heading = easeHeading(t.heading, Math.atan2(this.pt.ty, this.pt.tx), t.kcfg.turnRate * DEG * dt);
       this.place(t);
-      const visible = t.x > cx - hw && t.x < cx + hw && t.y > cy - hh && t.y < cy + hh;
+      const visible = (t.x > cx - hw && t.x < cx + hw && t.y > cy - hh && t.y < cy + hh) || (ctx.views.split && sees(ctx.views, t.x, t.y, CULL));
       t.sprite.setVisible(visible);
       if (!visible) continue;
       const west = Math.cos(t.heading) < 0;

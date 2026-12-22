@@ -229,6 +229,62 @@ export const coopCommute = {
 // AD-18: the chase with two players. One shared level, bullies pick the nearest visible player and stick to it, each
 // player is caught and respawns on its own while the other plays on, the wallet is debited once per catch, and the
 // level only drops when every player is hidden (or far).
+// The split screen: a pair that drifts apart outdoors gets a half of the screen each and moves freely; close together (or
+// indoors, or with `game.splitOff`) they share one view again. The other co-op scenarios run with `splitOff`.
+export const coopSplit = {
+  name: 'coopSplit',
+  run(game, assert, env) {
+    const { step } = env;
+    const { gs, ui, ctx } = startCoop(game, env);
+    const [p1, p2] = ctx.players;
+    const cam = gs.cameras.main;
+    const W = ctx.res.renderW;
+    const log = [];
+    const onSplit = e => log.push(e.on);
+    ctx.events.on('coop:split', onSplit);
+    const cfg = gs.zoomCfg.coop.split;
+    const max = gs.zoomCfg.tether.maxDistance;
+    const at = (p, x, y) => { gs.matter.body.setPosition(p.body, { x, y }); gs.matter.body.setVelocity(p.body, { x: 0, y: 0 }); p.move.speed = 0; p.sprite.setPosition(x, y); };
+    const x0 = p1.x;
+    const y0 = p1.y;
+    step(5);
+    assert('with the test flag the pair shares one view however far apart', !ctx.splitAllowed() && !ctx.coop.split && cam.width === W && ctx.views.n === 1);
+    game.splitOff = false;
+    step(5);
+    assert('close together they still share one view', ctx.splitAllowed() && !ctx.coop.split && cam.width === W && !gs.split);
+    at(p2, x0 + max * (cfg.at + 0.3), y0);
+    step(3);
+    assert('further apart than the limit the screen splits: two views, a half each', ctx.coop.split && gs.split && cam.width === W / 2 && cam.x === 0 && ctx.views.split && ctx.views.n === 2 && log.length === 1 && log[0] === true, `ratio ${ctx.coop.tetherRatio.toFixed(2)}, camera ${cam.width}`);
+    const hw = ctx.views.a.hw;
+    assert('each half looks at its own kid', Math.abs(ctx.views.a.cx - p1.x) <= hw && Math.abs(ctx.views.b.cx - p2.x) <= hw && Math.abs(ctx.views.a.cx - ctx.views.b.cx) > hw, `a ${ctx.views.a.cx.toFixed(0)} (p1 ${p1.x.toFixed(0)}), b ${ctx.views.b.cx.toFixed(0)} (p2 ${p2.x.toFixed(0)})`);
+    assert('nothing holds them back: no tether slowdown and no pull', p1.move.tetherMult === 1 && p2.move.tetherMult === 1 && p1.move.nudgeX === 0 && p2.move.nudgeX === 0);
+    assert('the divider shows and the edge chevrons do not', !!ui.hud.get('coop').divider?.visible && ui.hud.get('coop').chevrons.every(c => !c || !c.visible));
+    let threw = '';
+    try { gs.sys.render(game.renderer); } catch (e) { threw = String(e.stack ?? e); }
+    assert('both halves are drawn and the camera is back on the first one', threw === '' && cam.x === 0 && gs.viewStale === true && Math.abs(cam.scrollX + cam.width / 2 - ctx.views.a.cx) < 0.01, threw);
+    step(2);
+    assert('the next frame puts what follows the view back on the first half', gs.viewStale === false);
+    at(p2, x0 + max * ((cfg.at + cfg.back) / 2), y0);
+    step(3);
+    assert('between the two limits nothing flips', ctx.coop.split && log.length === 1);
+    at(p2, x0 + max * (cfg.back - 0.2), y0);
+    step(3);
+    assert('close again they share one view', !ctx.coop.split && !gs.split && cam.width === W && cam.x === 0 && ctx.views.n === 1 && log.length === 2 && log[1] === false, `ratio ${ctx.coop.tetherRatio.toFixed(2)}`);
+    step(30);
+    assert('and the shared view is centred between them', Math.abs(gs.focus.x - (p1.x + p2.x) / 2) < 1e-6 && Math.abs(ctx.views.a.cx - gs.focus.x) < ctx.views.a.hw);
+    at(p2, x0 + max * (cfg.at + 0.3), y0);
+    step(3);
+    game.splitOff = true;
+    step(2);
+    assert('switching it off joins the views at once', !ctx.coop.split && cam.width === W);
+    at(p2, x0 + 20, y0);
+    step(5);
+    ctx.events.off('coop:split', onSplit);
+    ctx.state.dispatch('coop.set', { on: false });
+    step(2);
+  }
+};
+
 export const coopChase = {
   name: 'coopChase',
   run(game, assert, env) {

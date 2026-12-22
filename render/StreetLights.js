@@ -7,10 +7,12 @@
 //   on the bike gets a lamp. They follow the ambient darkness of the light map.
 // Fixed lights are culled to the camera and held to `limit - reserve`; moving lights use the reserve, so the active count never
 // passes the tier cap (the pool refuses past `limit`). The lit lamp heads are plain sprites, so they also glow on Low and Canvas.
+import { farCulled, pooled } from './Culling.js';
 import { ScaledPen } from '../scenes/NpcArt.js';
 import { OUT } from '../scenes/HiResArt.js';
 import { hex } from './baseMath.js';
 import { fixedBudget, lampLit, warmupLevel } from './lightMath.js';
+import { sees } from '../camera/views.js';
 
 const parse = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
 const W = 14, H = 40, CX = 7, FEET = 37;
@@ -102,8 +104,8 @@ export class StreetLights {
       const l = { x, y, radius: o.radius, color: hex(o.color), intensity: o.intensity, flicker: o.flicker ?? 0, sched: this.sched[sched], jitter: j, seed: hash(Math.round(y), Math.round(x)) & 0xffff, lit: false, since: 0, handle: null, img: null, glow: null, shown: false };
       if (variant !== undefined) {
         const base = { x: x - cfg.street.head[variant][0], y: y - cfg.street.head[variant][1] }; // the foot of the post
-        l.img = scene.add.image(base.x, base.y, `street-lamp-${variant}`).setOrigin(CX / W, FEET / H).setScale(f.inv).setDepth(base.y);
-        l.glow = scene.add.image(base.x, base.y, `street-lamp-lit-${variant}`).setOrigin(CX / W, FEET / H).setScale(f.inv).setDepth(base.y + 0.01).setVisible(false);
+        l.img = farCulled(scene.add.image(base.x, base.y, `street-lamp-${variant}`).setOrigin(CX / W, FEET / H).setScale(f.inv).setDepth(base.y));
+        l.glow = pooled(scene.add.image(base.x, base.y, `street-lamp-lit-${variant}`).setOrigin(CX / W, FEET / H).setScale(f.inv).setDepth(base.y + 0.01).setVisible(false));
       }
       out.push(l);
     };
@@ -217,6 +219,6 @@ export class StreetLights {
   }
 
   #inView(x, y, view, m) {
-    return x > view.x - m && x < view.right + m && y > view.y - m && y < view.bottom + m;
+    return (x > view.x - m && x < view.right + m && y > view.y - m && y < view.bottom + m) || (this.ctx.views.split && sees(this.ctx.views, x, y, m));
   }
 }

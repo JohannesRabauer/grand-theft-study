@@ -4,10 +4,12 @@
 // pipeline (the shared values change once per frame, nothing is redrawn); Low and Canvas nudge the visible crowns by whole
 // pixels. Hedge runs lean as one piece by a pixel on every tier. Deciduous crowns follow the season of the day clock. Ground
 // trunks and grass come from scenes/EnvArt.js.
+import { farCulled } from './Culling.js';
 import { placeTrees, hedgeRuns, commonBox, underCrown, stepFade, swayShift } from './vegetationMath.js';
 import { crownKey, crownLook, makeHedgeRun, CROWN_ATLAS, HEDGE_MARGIN } from '../scenes/VegArt.js';
 import { mapSeed } from '../scenes/GroundArt.js';
 import { fx } from './pipelines/WindFx.js';
+import { sees } from '../camera/views.js';
 
 const TAU = Math.PI * 2;
 const NUDGE_RANGE = 40; // base pixels beyond the view where a crown still gets nudged on Low
@@ -38,7 +40,7 @@ export class Vegetation {
     const { inv, scale } = ctx.res;
     this.season = ctx.day.season;
     for (const t of placeTrees(map, cfg)) {
-      t.sprite = scene.add.image(t.x, t.y, CROWN_ATLAS, crownKey(t.species, t.shape, crownLook(cfg, t.species, this.season))).setOrigin(box.ox / box.w, box.oy / box.h).setScale(inv).setDepth(cfg.depth);
+      t.sprite = farCulled(scene.add.image(t.x, t.y, CROWN_ATLAS, crownKey(t.species, t.shape, crownLook(cfg, t.species, this.season))).setOrigin(box.ox / box.w, box.oy / box.h).setScale(inv).setDepth(cfg.depth));
       t.sprite.setTint((Math.round((t.phase / TAU) * 255) << 16) | 0xffff); // the wind pipeline reads the sprite's phase from the red channel
       t.fade = 1;
       t.shift = 0;
@@ -52,7 +54,7 @@ export class Vegetation {
       this.hedgeKeys.push(key);
       run.shift = 0;
       run.sprites = run.tiles.map(([tx, ty]) => {
-        const img = scene.add.image(tx * ts - m.left, ty * ts - m.top, key, `${tx}_${ty}`).setOrigin(0).setScale(inv).setDepth((ty + 1) * ts);
+        const img = farCulled(scene.add.image(tx * ts - m.left, ty * ts - m.top, key, `${tx}_${ty}`).setOrigin(0).setScale(inv).setDepth((ty + 1) * ts));
         img.baseX = img.x;
         this.hedges.push(img);
         return img;
@@ -120,7 +122,7 @@ export class Vegetation {
     const y0 = view.y - NUDGE_RANGE;
     const y1 = view.bottom + NUDGE_RANGE;
     for (const t of this.trees) {
-      if (t.x < x0 || t.x > x1 || t.y < y0 || t.y > y1) continue;
+      if ((t.x < x0 || t.x > x1 || t.y < y0 || t.y > y1) && !(this.ctx.views.split && sees(this.ctx.views, t.x, t.y, NUDGE_RANGE))) continue;
       const s = swayShift(time, t.phase, 1, wind.vector.x, wind.strength, cfg.sway.lowAmp, cfg.sway);
       if (s !== t.shift) { t.shift = s; t.sprite.x = t.x + s; }
     }

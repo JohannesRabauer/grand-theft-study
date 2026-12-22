@@ -23,7 +23,7 @@ export class MinimapModule extends HudModule {
     this.uid = ++uids;
     this.image = this.track(scene.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false).setDepth(9));
     this.back = null; // the panel under the map, made per world (its size follows the map)
-    this.gfx = this.track(scene.add.graphics().setDepth(9.1));
+    this.gfx = this.track(scene.add.graphics().setDepth(9.1).setVisible(false)); // hidden like the map itself until the map key
     this.goalIcon = this.track(uiIcon(scene, 0, 0, 'star').setDepth(9.2).setVisible(false));
     this.legend = this.track(withSeededRandom(() => uiLabel(scene, 0, 0, '', 'hud', 'ink', { backgroundColor: '#16161e', padding: { x: 3, y: 2 } })).setOrigin(1, 1).setDepth(9.2).setVisible(false)); // seeded: a Phaser text takes a random key
     this.pois = [];

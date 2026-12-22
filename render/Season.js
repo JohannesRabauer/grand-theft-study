@@ -13,6 +13,7 @@ import { outdoorInfo } from '../scenes/BuildingArt.js';
 import { fx } from './pipelines/AtmosphereFx.js';
 import { bayer4 } from './atmosphereMath.js';
 import { hex } from './baseMath.js';
+import { pooled } from './Culling.js';
 import {
   approach, coverTarget, coverStep, frostTarget, heatTarget, raysTarget, snowTiles, snowThreshold, snowAlpha, collectSnow, frostPixels,
   pickRays, pickWisps, hash01, KIND_ROOF
@@ -202,12 +203,12 @@ export class Season {
     const { scene, cfg, ctx } = this;
     const inv = ctx.res.inv;
     const grow = (list, n, make) => { while (list.length < n) list.push(make()); for (let i = n; i < list.length; i++) list[i].setVisible(false); };
-    grow(this.bobs, Math.min(t.snow ?? 0, 800), () => scene.add.image(0, 0, ATLAS, 'r0').setOrigin(0).setScale(inv).setDepth(cfg.cover.depth).setVisible(false));
-    grow(this.hedgeImgs, t.hedges ?? 0, () => scene.add.image(0, 0, ATLAS, 'h0').setOrigin(0).setScale(inv).setVisible(false));
-    grow(this.crownImgs, t.crowns ?? 0, () => scene.add.image(0, 0, ATLAS, 'c-oak-0').setScale(inv).setVisible(false));
-    grow(this.sparks, Math.min(t.sparkle ?? 0, 64), () => scene.add.image(0, 0, FX, 's0').setScale(inv).setDepth(cfg.sparkle.depth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
-    grow(this.beams, t.rays ?? 0, () => scene.add.image(0, 0, FX, 'b0').setOrigin(0).setScale(inv).setDepth(cfg.rays.depth).setTint(hex(cfg.rays.color)).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
-    grow(this.wisps, Math.min(t.shimmer ?? 0, 64), () => scene.add.image(0, 0, FX, 'w0').setOrigin(0).setScale(inv).setDepth(cfg.heat.wisp.depth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+    grow(this.bobs, Math.min(t.snow ?? 0, 800), () => pooled(scene.add.image(0, 0, ATLAS, 'r0').setOrigin(0).setScale(inv).setDepth(cfg.cover.depth).setVisible(false)));
+    grow(this.hedgeImgs, t.hedges ?? 0, () => pooled(scene.add.image(0, 0, ATLAS, 'h0').setOrigin(0).setScale(inv).setVisible(false)));
+    grow(this.crownImgs, t.crowns ?? 0, () => pooled(scene.add.image(0, 0, ATLAS, 'c-oak-0').setScale(inv).setVisible(false)));
+    grow(this.sparks, Math.min(t.sparkle ?? 0, 64), () => pooled(scene.add.image(0, 0, FX, 's0').setScale(inv).setDepth(cfg.sparkle.depth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)));
+    grow(this.beams, t.rays ?? 0, () => pooled(scene.add.image(0, 0, FX, 'b0').setOrigin(0).setScale(inv).setDepth(cfg.rays.depth).setTint(hex(cfg.rays.color)).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)));
+    grow(this.wisps, Math.min(t.shimmer ?? 0, 64), () => pooled(scene.add.image(0, 0, FX, 'w0').setOrigin(0).setScale(inv).setDepth(cfg.heat.wisp.depth).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)));
     this.sparkLive = 0;
     this.layoutKey = '';
     this.wispKey = '';

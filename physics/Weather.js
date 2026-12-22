@@ -8,6 +8,7 @@
 // with snow (surface override 'snow', slows) and some of those with ice (override 'ice', very slippery); they melt away again oldest first
 // when it stops. Emits `weather:changed` ({ state }).
 import { puddleKey } from '../scenes/EnvArt.js';
+import { pooled } from '../render/Culling.js';
 
 // The snow, ice and flake pictures, drawn once (they belong to the game, not to a run): a lumpy white cover with sparkles, a pale glassy ice
 // patch with highlight streaks, and a tiny flake. Fixed hashes, no random numbers.
@@ -58,7 +59,7 @@ export class Weather {
     this.snowColor = parseInt(cfg.snow.overlayColor.slice(1), 16);
     this.overlay = scene.add.rectangle(0, 0, 1, 1, parseInt(cfg.overlayColor.slice(1), 16)).setOrigin(0).setDepth(9300).setVisible(false);
     this.wet = [];
-    for (let i = 0; i < cfg.maxWet; i++) this.wet.push(scene.add.image(0, 0, 'tile-puddle').setOrigin(0).setScale(ctx.res.inv).setDepth(-0.9).setVisible(false));
+    for (let i = 0; i < cfg.maxWet; i++) this.wet.push(pooled(scene.add.image(0, 0, 'tile-puddle').setOrigin(0).setScale(ctx.res.inv).setDepth(-0.9).setVisible(false)));
     this.snowCfg = cfg.snow;
     this.snowTex = snowTextures(scene, ctx.res);
     const sc = cfg.snow;
@@ -71,7 +72,7 @@ export class Weather {
       this.fx[i] = (h % 1000) / 1000;
       this.fy[i] = ((h >>> 10) % 1000) / 1000;
       this.fp[i] = ((h >>> 20) % 628) / 100;
-      this.flakes.push(scene.add.image(0, 0, 'weather-flake').setScale(ctx.res.inv).setDepth(9298).setVisible(false));
+      this.flakes.push(pooled(scene.add.image(0, 0, 'weather-flake').setScale(ctx.res.inv).setDepth(9298).setVisible(false)));
     }
     this.snowIntensity = 0;
     this.tx = new Int16Array(cfg.maxWet);
@@ -170,6 +171,16 @@ export class Weather {
   }
 
   // Snowflakes drift down inside the camera view; positions are kept as shares of the view and moved without allocating.
+  // Where puddles and snow patches appear: around the view, or around one of the two halves of a split co-op screen.
+  spotCentre() {
+    const views = this.ctx.views;
+    const v = views.split && Math.random() < 0.5 ? views.b : views.a;
+    const mid = (this.mid ??= { x: 0, y: 0 });
+    mid.x = v.cx;
+    mid.y = v.cy;
+    return mid;
+  }
+
   flurry(dt) {
     const sc = this.snowCfg;
     const show = this.snowIntensity > 0.01;
@@ -191,7 +202,7 @@ export class Weather {
     const c = this.cfg;
     const sc = this.snowCfg;
     if (this.count >= c.maxWet) this.dryOne();
-    const mid = this.scene.cameras.main.midPoint;
+    const mid = this.spotCentre();
     const ts = surfaces.tileSize;
     for (let tries = 0; tries < 40; tries++) {
       const tx = Math.floor(mid.x / ts) + Math.floor((Math.random() * 2 - 1) * c.range);
@@ -216,7 +227,7 @@ export class Weather {
     const { surfaces } = this.ctx;
     const c = this.cfg;
     if (this.count >= c.maxWet) this.dryOne(); // recycle the oldest
-    const mid = this.scene.cameras.main.midPoint;
+    const mid = this.spotCentre();
     const ts = surfaces.tileSize;
     const r = c.range;
     for (let tries = 0; tries < 40; tries++) {

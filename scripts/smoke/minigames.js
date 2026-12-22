@@ -22,7 +22,7 @@ export const minigames = {
 
     const learned = i => Object.values(state.players[i].learning).reduce((a, l) => a + l.n, 0);
     const snapshot = () => ({
-      gs: gs.children.list.length,
+      gs: gs.children.list.length + (gs.offList?.size ?? 0), // with what is kept off the display list (render/Culling.js)
       ui: ui.children.list.length,
       scenes: game.scene.scenes.length,
       textures: game.textures.getTextureKeys().length,
