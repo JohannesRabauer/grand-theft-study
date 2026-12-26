@@ -86,12 +86,14 @@
     .hero .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 48px); align-items: center; }
     .kicker { display: inline-block; margin-bottom: 14px; padding: 3px 10px; background: var(--out); color: var(--grass-light); border: 2px solid var(--grass-dark); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
     h1 { font-size: clamp(2.6rem, 1.4rem + 6.4vw, 5rem); letter-spacing: 0.02em; text-transform: uppercase; color: var(--lamp); text-shadow: 4px 4px 0 var(--out), 8px 8px 0 rgba(0, 0, 0, 0.35); overflow-wrap: anywhere; }
-    .pitch { margin: 18px 0 26px; font-size: clamp(1rem, 0.95rem + 0.35vw, 1.15rem); max-width: 34em; }
+    .pitch { margin: 18px 0 14px; font-size: clamp(1rem, 0.95rem + 0.35vw, 1.15rem); max-width: 34em; }
     .play { display: inline-flex; align-items: center; gap: 14px; padding: 16px 26px; background: var(--lamp); color: var(--out); border: 4px solid var(--out); box-shadow: inset 4px 4px 0 var(--lamp-light), inset -4px -4px 0 #c9781c, 6px 6px 0 var(--out); font: 700 clamp(1.05rem, 0.95rem + 0.6vw, 1.3rem)/1.2 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; text-decoration: none; transition: transform 0.08s steps(2), box-shadow 0.08s steps(2); }
     .play:hover { color: var(--out); background: #ffc266; }
     .play:active { transform: translate(4px, 4px); box-shadow: inset 4px 4px 0 var(--lamp-light), inset -4px -4px 0 #c9781c, 2px 2px 0 var(--out); }
     .play:focus-visible { outline: 4px solid #fff8e6; outline-offset: 5px; }
     .play .tri { width: 0; height: 0; border-style: solid; border-width: 10px 0 10px 16px; border-color: transparent transparent transparent var(--out); }
+    .rating { margin: 0 0 18px; font-size: 0.95rem; }
+    .rating b { margin-right: 6px; padding: 3px 9px; background: var(--text); color: var(--out); white-space: nowrap; }
     .fine { margin-top: 20px; font-size: 0.88rem; color: var(--text-dim); max-width: 36em; }
     .screen { margin: 0; border: 4px solid var(--out); box-shadow: 0 0 0 4px var(--ink-light), 0 0 0 8px var(--out), 14px 14px 0 rgba(0, 0, 0, 0.4); background: var(--out); }
     .screen img { width: 100%; aspect-ratio: 1115 / 630; object-fit: cover; }
@@ -207,6 +209,7 @@
           <span class="kicker">Browser game prototype</span>
           <h1>Schulweg</h1>
           <p class="pitch">A retro top-down game about the way to school. You walk, ride and sneak through a small German town, and you had better not be late.</p>
+          <p class="rating"><b>Ages 6+</b> Threatening bullies, time pressure (rated by the provider)</p>
           <a class="play" href="play.html"><span class="tri" aria-hidden="true"></span>Play in your browser</a>
           <p class="fine">Free, nothing to install. Game text in German or English. Works with keyboard, gamepad or touch. On a phone, hold it sideways.</p>
         </div>
@@ -337,6 +340,8 @@
       <ul>
         <li><a href="https://github.com/JohannesRabauer/grand-theft-study">Source on GitHub</a></li>
         <li><a href="https://rabauer.dev">rabauer.dev</a></li>
+        <li><a href="https://rabauer.dev/impressum/">Impressum</a></li>
+        <li><a href="https://rabauer.dev/datenschutz/">Privacy (Datenschutz)</a></li>
       </ul>
     </div>
   </footer>

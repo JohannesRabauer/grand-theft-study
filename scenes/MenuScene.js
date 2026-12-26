@@ -6,6 +6,7 @@ import { NewGameFlow, coopAvailable, padJoinHint, startActions } from '../ui/men
 import { PadNav } from '../ui/PadNav.js';
 import { uiLabel, uiPanel, setupUiCamera, bindRestartNote } from '../ui/uiKit.js';
 import { drawBackdrop } from '../ui/menuBackdrop.js';
+import { LegalNote } from '../ui/LegalNote.js';
 
 const NOTE = { align: 'center', color: 'text' };
 
@@ -26,6 +27,7 @@ export class MenuScene extends Phaser.Scene {
     const title = uiLabel(this, cx, 52, '', 'title', 'ink', { size: 32, stroke: '#16161e', strokeThickness: 4, shadow: false }).setOrigin(0.5);
     const tag = uiLabel(this, cx, 84, '', 'sub', 'ink', { color: 'text' }).setOrigin(0.5);
     const hint = uiLabel(this, cx, height - 10, '', 'small', 'ink', { color: 'text' }).setOrigin(0.5);
+    const legal = new LegalNote(this.game.canvas);
     const brokenSlots = new Set(); // slots found unreadable this visit; their note stays until you leave
     let menu = null;
     let extras = [];
@@ -157,6 +159,7 @@ export class MenuScene extends Phaser.Scene {
       tag.setText(t('menu.tagline'));
       hint.setText(t(hintKey(name)));
       ({ slots: showSlots, confirm: showConfirm, mode: showMode, character: showCharacter }[name] ?? showTitle)(arg);
+      if (name === 'title') legal.show(t); else legal.hide();
     };
 
     show('title');
@@ -178,6 +181,7 @@ export class MenuScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       events.off('lang:changed', onLang);
       this.input.keyboard.off('keydown-ESC', onEsc);
+      legal.destroy();
     });
   }
 }
