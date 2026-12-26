@@ -3,7 +3,7 @@
 > **Continuing this project?** Read [HANDOFF.md](HANDOFF.md) first: state, next stories, workflow and gotchas.
 
 Retro top-down browser game prototype: a kid walks, rides and sneaks to school through a small town.
-Phaser 3.90.0 (from jsDelivr, includes Matter.js), native ES modules, no build step.
+Phaser 3.90.0 (own copy in `assets/vendor/`, so no outside server sees the players; includes Matter.js), native ES modules, no build step.
 
 **Status: the full prototype (stories 1.1 to 1.11) is built.** Not yet verified: the 60 FPS target on a real phone (only desktop CPU cost was measured, see [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for numbers and the manual phone test).
 

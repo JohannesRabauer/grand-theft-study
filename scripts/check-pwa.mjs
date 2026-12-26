@@ -28,6 +28,10 @@ assert.match(text('main.js'), /has\('bench'\)/, 'but not in the scripted runs');
 for (const f of ['play.html', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png']) assert.ok(text('sw.js').includes(f), `${f} is in the shell`);
 assert.match(text('.github/workflows/pages.yml'), /sw\.js/, 'the Pages workflow publishes the worker');
 assert.match(text('.github/workflows/pages.yml'), /cp index\.html play\.html .*\n.*cp -r icons assets landing /, 'and the landing page with its pictures next to the game page');
+for (const page of ['play.html', 'index.html']) for (const [, url] of text(page).matchAll(/<(?:script|img|iframe|source|video|audio)\b[^>]*?\ssrc="([^"]+)"/g)) {
+  assert.ok(!/^(https?:)?\/\//.test(url), `${page} must not load ${url}: players' IP addresses stay with our own host`);
+  if (page === 'play.html') assert.ok(existsSync(new URL(`../${url}`, import.meta.url)) && (url === 'main.js' || text('sw.js').includes(url)), `${url} exists and works offline`);
+}
 assert.match(text('index.html'), /href="play\.html"/, 'the landing page links to the game');
 
 // ---- the worker in a fake scope

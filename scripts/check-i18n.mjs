@@ -21,7 +21,7 @@ const enKeys = new Set(Object.keys(en));
 for (const k of deKeys) if (!enKeys.has(k)) errors.push(`key "${k}" missing in en.json`);
 for (const k of enKeys) if (!deKeys.has(k)) errors.push(`key "${k}" missing in de.json`);
 
-const SKIP = new Set(['node_modules', '_bmad', '_bmad-output', '.git', 'scripts']);
+const SKIP = new Set(['node_modules', '_bmad', '_bmad-output', '.git', 'scripts', 'vendor']);
 function* sources(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);

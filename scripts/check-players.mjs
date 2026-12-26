@@ -33,7 +33,7 @@ assert.equal(empty.nearestPlayer(1, 1), null, 'no players: no nearest');
 
 // ---- source scan
 const root = fileURLToPath(new URL('..', import.meta.url));
-const SKIP_DIRS = new Set(['node_modules', '.git', '_bmad', '_bmad-output', 'docs']);
+const SKIP_DIRS = new Set(['node_modules', '.git', '_bmad', '_bmad-output', 'docs', 'vendor']);
 const ALIAS_FILE = 'entities/players.js'; // the one place that defines the alias
 const ALLOWLIST = []; // { file, reason } entries that may still use ctx.player: must stay empty
 const PATTERNS = [
