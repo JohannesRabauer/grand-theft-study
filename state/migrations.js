@@ -14,6 +14,12 @@ const LEGACY = {
   'kid-c': { to: 'mattis' }
 };
 
+// The three characters were renamed later without a new save version. A save with an id that no longer exists keeps its
+// character: the last letter of the old id tells which one it was.
+const RENAMED = { a: 'frieda', n: 'jannik', z: 'mattis' };
+const renamed = (p, cfg) => (typeof p?.character === 'string' && cfg.characters && !cfg.characters[p.character] && RENAMED[p.character.at(-1)]
+  ? { ...p, character: RENAMED[p.character.at(-1)] } : p);
+
 export const MIGRATIONS = {
   0({ euros = 0, player = {}, ...rest }, cfg) {
     const p = createPlayer(cfg);
@@ -87,5 +93,5 @@ export function migrate(data, cfg, target) {
     cur = step(cur, cfg);
   }
   if (cur.v !== target) throw new Error(`unsupported save version ${data.v}`);
-  return cur;
+  return Array.isArray(cur.players) ? { ...cur, players: cur.players.map(p => renamed(p, cfg)) } : cur;
 }
